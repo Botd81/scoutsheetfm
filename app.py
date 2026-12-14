@@ -31,8 +31,9 @@ def _step(frac, next_frac, step):
     PROGRESS.update(pct=round(lo + frac * (hi - lo)), next=round(lo + next_frac * (hi - lo)), step=step)
 _ingest_lock = threading.Lock()  # one load at a time (startup load or a save load)
 LAST_PING, BYE_AT = time.monotonic(), None
+I18N_LANGUAGES = ("de", "fr", "es", "pt")
 OPEN_PATHS = {"/", "/api/status", "/api/saves", "/api/load-save", "/api/upload", "/api/ping", "/api/bye", "/api/telemetry",
-              "/api/track", "/api/save-watch", "/api/save-info"}
+              "/api/track", "/api/save-watch", "/api/save-info", *(f"/i18n/{lang}.json" for lang in I18N_LANGUAGES)}
 
 
 def need_data(request: Request):
@@ -2202,6 +2203,6 @@ app.mount("/vendor", StaticFiles(directory=os.path.join(RES, "static", "vendor")
 @app.get("/i18n/{lang}.json")
 def i18n(lang: str):
     """UI translations, revalidated on each load so an app update never serves a stale dictionary."""
-    if lang not in ("fr", "es", "pt"):
+    if lang not in I18N_LANGUAGES:
         raise HTTPException(404)
     return FileResponse(os.path.join(RES, "static", "i18n", f"{lang}.json"), headers={"Cache-Control": "no-cache"})

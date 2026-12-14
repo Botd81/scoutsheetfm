@@ -1413,7 +1413,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 <header class="top">
   <div class="brand" aria-label="ScoutSheet">
     <svg aria-hidden="true" viewBox="0 0 64 64"><path fill="#3d9bff" d="M19.1 3 47.1 3 53 10 52.4 14 28.4 14 27 22.5 16 22.5Z"/><path fill="#2fe08a" d="M15.4 26.5 50.4 26.5 48.6 37.5 13.6 37.5Z"/><path fill="#ffc93c" d="M37 41.5 48 41.5 44.9 61 9.9 61 10.5 57 18.6 50 35.6 50Z"/></svg>
-    <span>Scout<b>Sheet</b></span>
+    <span data-no-i18n>Scout<b>Sheet</b></span>
   </div>
   <div class="hist" role="group" aria-label="History">
     <button id="navBack" class="icon-btn" aria-label="Back" title="Back (Alt+←)" disabled><svg fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -1493,7 +1493,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
     <header class="es-head"><h2 id="setTitle">Settings</h2><button type="button" class="icon-btn" data-set-close aria-label="Close">×</button></header>
     <div class="es-body">
     <section class="es-sec"><h3 data-n="01">Display <small>applied when you close this window</small></h3>
-      <div class="set-row"><span>Language</span><div class="seg" role="group" aria-label="Language" data-no-i18n><button type="button" data-set="lang" data-v="en" lang="en">English</button><button type="button" data-set="lang" data-v="fr" lang="fr">Français</button><button type="button" data-set="lang" data-v="es" lang="es">Español</button><button type="button" data-set="lang" data-v="pt" lang="pt-BR">Português</button></div></div>
+      <div class="set-row"><span>Language</span><div class="seg" role="group" aria-label="Language" data-no-i18n><button type="button" data-set="lang" data-v="de" lang="de">Deutsch</button><button type="button" data-set="lang" data-v="en" lang="en">English</button><button type="button" data-set="lang" data-v="fr" lang="fr">Français</button><button type="button" data-set="lang" data-v="es" lang="es">Español</button><button type="button" data-set="lang" data-v="pt" lang="pt-BR">Português</button></div></div>
       <div class="set-row"><span>Currency<small>€ and $ use approximate rates</small></span><div class="seg" role="group" aria-label="Currency"><button type="button" data-set="cur" data-v="GBP">£ Pound</button><button type="button" data-set="cur" data-v="EUR">€ Euro</button><button type="button" data-set="cur" data-v="USD">$ Dollar</button></div></div>
       <div class="set-row"><span>Wages<small>Search filters stay in £ per week</small></span><div class="seg" role="group" aria-label="Wages"><button type="button" data-set="per" data-v="w">/week</button><button type="button" data-set="per" data-v="m">/month</button><button type="button" data-set="per" data-v="y">/year</button></div></div>
       <div class="set-row"><span>Height</span><div class="seg" role="group" aria-label="Height"><button type="button" data-set="height" data-v="cm">188 cm</button><button type="button" data-set="height" data-v="ftin">6'2"</button></div></div>
@@ -1681,7 +1681,7 @@ const PERIODS = { w: ['/w', 1], m: ['/m', 52 / 12], y: ['/y', 52] };
 // Settings dialog choices, per browser: [default, allowed values]. A change reloads the page so every label re-renders.
 const SETTINGS = { cur: ['GBP', Object.keys(CURRENCIES)], per: ['w', Object.keys(PERIODS)], height: ['cm', ['cm', 'ftin']],
   nat: ['flag', ['flag', 'name']], density: ['comfy', ['comfy', 'compact']], updates: ['on', ['on', 'off']],
-  lang: [(l => ['fr', 'es', 'pt'].includes(l) ? l : 'en')((navigator.language || 'en').slice(0, 2).toLowerCase()), ['en', 'fr', 'es', 'pt']] };
+  lang: ['de', ['de', 'en', 'fr', 'es', 'pt']] };
 const SET = {};
 for (const [k, [def, ok]] of Object.entries(SETTINGS)) { let v = null; try { v = localStorage.getItem('fm26_' + k); } catch {} SET[k] = ok.includes(v) ? v : def; }
 const CUR = SET.cur, PER = SET.per;
@@ -1690,7 +1690,7 @@ const CUR = SET.cur, PER = SET.per;
 // Plain labels (buttons, tabs, headings, attribute and position names) are translated where they land in the page:
 // every text node and title / placeholder / aria-label whose whole text is a key. Sentences with numbers go through
 // t('... {n} ...', { n }) where they are built. Loaded synchronously so the first paint is already translated.
-const LANG = SET.lang, LOCALE = { en: 'en-GB', fr: 'fr-FR', es: 'es-ES', pt: 'pt-BR' }[SET.lang];  // dates follow the app language
+const LANG = SET.lang, LOCALE = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', pt: 'pt-BR' }[SET.lang];  // dates follow the app language
 document.documentElement.lang = LANG;
 const I18N = LANG === 'en' ? {} : (() => { try { const x = new XMLHttpRequest(); x.open('GET', `/i18n/${LANG}.json`, false); x.send(); return x.status === 200 ? JSON.parse(x.responseText) : {}; } catch { return {}; } })();
 const I18N_MISS = new Set();  // dev aid: localStorage fm26_i18n_debug = 1 collects untranslated text seen on screen
@@ -1714,10 +1714,11 @@ const trText = k => {
   }
   return null;
 };
-// fr / es / pt write decimals with a comma (4.9 -> 4,9; version numbers like 0.6.0 keep their dots) and dates day first
+// Non-English locales write decimals with a comma (4.9 -> 4,9; version numbers like 0.6.0 keep their dots) and dates day first
 // (2026-07-20 -> 20/07/2026)
-const decComma = s => s.replace(/(?<![\d.])(\d+)\.(\d+)(?![\d.])/g, '$1,$2').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
+const decComma = s => s.replace(/(?<![\d.])(\d+)\.(\d+)(?![\d.])/g, (m, a, b) => LANG === 'de' && b.length === 3 ? m : a + ',' + b).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, LANG === 'de' ? '$3.$2.$1' : '$3/$2/$1');
 const I18N_SKIP = 'script,style,textarea,input,[data-no-i18n],.pname,.ag-cell[col-id="name"],.ag-cell[col-id="club_name"]';
+const I18N_ATTRS = ['title', 'placeholder', 'aria-label', 'aria-valuetext', 'data-tip'];
 // Text this code has just written is never translated again: a translation can match a pattern itself (": " in French).
 const I18N_DONE = new WeakMap();  // node -> text (or attribute name -> value) we set
 function trAttr(el, a) {
@@ -1737,7 +1738,7 @@ function trNode(n) {
   }
   if (n.nodeType !== 1) return;
   const skip = n.matches(I18N_SKIP); if (skip && n.matches('script,style')) return;  // names and field values stay, their labels translate
-  for (const a of ['title', 'placeholder', 'aria-label']) trAttr(n, a);
+  for (const a of I18N_ATTRS) trAttr(n, a);
   if (skip) return;
   for (const c of n.childNodes) trNode(c);
 }
@@ -1747,8 +1748,20 @@ if (LANG !== 'en') {
     if (m.type === 'characterData') trNode(m.target);
     else if (m.type === 'attributes') trAttr(m.target, m.attributeName);
     else m.addedNodes.forEach(trNode);
-  } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
+  } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
 }
+const GRID_DE = {
+  filterOoo: 'Filtern …', loadingOoo: 'Wird geladen …', noRowsToShow: 'Keine Ergebnisse',
+  equals: 'Ist gleich', notEqual: 'Ist ungleich', contains: 'Enthält', notContains: 'Enthält nicht',
+  startsWith: 'Beginnt mit', endsWith: 'Endet mit', lessThan: 'Kleiner als', greaterThan: 'Größer als',
+  lessThanOrEqual: 'Kleiner oder gleich', greaterThanOrEqual: 'Größer oder gleich', inRange: 'Zwischen',
+  blank: 'Leer', notBlank: 'Nicht leer', empty: 'Auswählen', andCondition: 'UND', orCondition: 'ODER',
+  applyFilter: 'Anwenden', resetFilter: 'Zurücksetzen', clearFilter: 'Leeren', cancelFilter: 'Abbrechen',
+  firstPage: 'Erste Seite', previousPage: 'Vorherige Seite', nextPage: 'Nächste Seite', lastPage: 'Letzte Seite',
+  more: 'Mehr', page: 'Seite', of: 'von', to: 'bis', pageSizeSelectorLabel: 'Zeilen pro Seite:',
+  ariaFilterInput: 'Filterwert', ariaFilterFromValue: 'Von', ariaFilterToValue: 'Bis',
+  ariaFilteringOperator: 'Filteroperator', ariaPageSizeSelectorLabel: 'Zeilen pro Seite'
+};
 const height = cm => SET.height === 'cm' ? `${cm} cm` : (i => `${Math.floor(i / 12)}'${i % 12}"`)(Math.round(cm / 2.54));
 const curSym = () => CURRENCIES[CUR][0], wageK = () => CURRENCIES[CUR][1] * PERIODS[PER][1];
 const money = v => { if (v == null) return 'n/a'; v *= CURRENCIES[CUR][1]; return curSym() + (v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : Math.round(v)); };
@@ -2124,7 +2137,7 @@ function renderLenses() {
 let total = null;
 function renderSummary() {
   if (!META) return;
-  const n = total == null ? '…' : total.toLocaleString();
+  const n = total == null ? '…' : total.toLocaleString(LOCALE);
   let ctx = '';
   if (st.page === 'deals') ctx = `${lens().label} lens`;
   else if (st.preset === '__shortlist') ctx = 'Your shortlist';
@@ -2183,13 +2196,13 @@ const AXES_GK = [['Shot stopping', ['reflexes','one_on_ones','handling']], ['Aer
 const PERF_MIN = 400, FAIR_MIN = 900;  // league minutes: performance index and peer percentiles / fair value in Moneyball (server: PERF_MIN, MONEYBALL_MIN)
 // Empty state for a comparison he has not played enough for: what is missing, how far he is, in 90-minute matches.
 // One line for the other panels of a page that already shows the gate (one box per page).
-const minsNote = mins => `<p class="note">Percentiles appear from ${PERF_MIN} min, he has ${mins.toLocaleString()}.</p>`;
+const minsNote = mins => `<p class="note">Percentiles appear from ${PERF_MIN} min, he has ${mins.toLocaleString(LOCALE)}.</p>`;
 function minsGate(mins, need, fair) {
   const left = Math.max(0, need - mins), games = Math.ceil(left / 90);
   return `<div class="mgate" role="status"><div class="mgate-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3"/></svg>${fair ? `Fair value needs ${need} min` : 'Not enough minutes yet'}</div>
-    <p><b>${mins.toLocaleString()}</b> of <b>${need}</b> league minutes this season, ${fair ? 'Moneyball prices on numbers only, so there is no fair value before that' : `percentiles appear from ${need} min`}</p>
+    <p><b>${mins.toLocaleString(LOCALE)}</b> of <b>${need}</b> league minutes this season, ${fair ? 'Moneyball prices on numbers only, so there is no fair value before that' : `percentiles appear from ${need} min`}</p>
     <i class="mgate-tr" style="--m:${(90 / need * 100).toFixed(2)}%" title="One segment = one 90-minute match"><i style="width:${pctW(mins / need)}"></i></i>
-    <small>${left ? `${left.toLocaleString()} min to go, about ${games} full match${games === 1 ? '' : 'es'}` : ''}</small></div>`;
+    <small>${left ? `${left.toLocaleString(LOCALE)} min to go, about ${games} full match${games === 1 ? '' : 'es'}` : ''}</small></div>`;
 }
 const peerCache = new Map();
 function peers(grp, g) {
@@ -2468,7 +2481,7 @@ const valRead = (p, grp, abil) => {
   const fees = (abil?.val || []).filter(r => r.uid !== p.uid && r.transfer_value > 0).map(r => r.transfer_value);
   const fp = p.transfer_value > 0 && fees.length >= 10 ? pctOf(fees, p.transfer_value) : null;
   const word = fp == null ? null : (fp <= 35 ? 'cheap' : fp >= 65 ? 'expensive' : 'about the going rate') + ' for his ability' + (fp >= 65 && p.ability_potential - p.ability_current >= 20 ? ` (the value also prices in +${p.ability_potential - p.ability_current} potential)` : '');
-  return { fp, n: fees.length, of: abil?.valN > (abil?.val.length || 0) ? ` (sample of ${abil.valN.toLocaleString()})` : '', med: median(fees), word };
+  return { fp, n: fees.length, of: abil?.valN > (abil?.val.length || 0) ? ` (sample of ${abil.valN.toLocaleString(LOCALE)})` : '', med: median(fees), word };
 };
 // Development readout: the hidden attributes and personality that decide whether he grows. Fixed rules, see devOutlook.
 const DEV = [['Professionalism', 'personality_professionalism', 'how he trains'], ['Determination', 'attributes_determination', 'drive to improve'], ['Ambition', 'personality_ambition', 'wants the top'],
@@ -2619,7 +2632,7 @@ const ordN = n => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : ({ 1: 'st', 2: 'nd
 const nat1 = p => (p.natural_positions || '').split(';')[0].replace('STC', 'ST');
 function secGateRead() {
   const p = ppx.p, mins = p.s_minutes || 0, left = PERF_MIN - mins, apps = p.s_apps ?? 0;
-  const verdict = mins ? `${p.age}, ${nat1(p)}, ${esc(p.club_name || 'free agent')}. ${mins.toLocaleString()} min ${p.s_starts ? `in ${p.s_starts} starts` : 'as a sub'}, ${apps} apps: ${p.s_goals ?? 0} G, ${p.s_assists ?? 0} A`
+  const verdict = mins ? `${p.age}, ${nat1(p)}, ${esc(p.club_name || 'free agent')}. ${mins.toLocaleString(LOCALE)} min ${p.s_starts ? `in ${p.s_starts} starts` : 'as a sub'}, ${apps} apps: ${p.s_goals ?? 0} G, ${p.s_assists ?? 0} A`
     : `No minutes yet, ${p.age} yrs, ${esc(p.club_name || 'Free agent')}`;
   const chips = ['Role fit', 'Percentile pizza', 'Similar players'].map(t => `<span class="pill gate-chip">${t}</span>`).join('');
   return `${h3i('where', 'Profile read', 'small sample, no percentiles yet')}
@@ -2627,12 +2640,12 @@ function secGateRead() {
       ${mins ? `<div class="rd-pos">${POSITIONS.map(k => [k, p[posKey(k)] ?? 0]).filter(x => x[1] >= 9).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<span class="tag">${k} <small>${famTxt(v)}</small></span>`).join('')}</div>` : ''}
       ${mins ? `<p class="rd-conf"><b style="color:${C.bad}">Low confidence</b>, ${p.s_starts ?? 0} starts, ${p.s_substitute_appearances ?? 0} sub</p>` : `<p class="rd-conf"><b>Debut watch:</b> his first ${PERF_MIN} league minutes unlock the read below.</p>`}</div>
       <div class="gate-m"><div class="gate-bar" role="img" aria-label="${esc(`${mins} of ${PERF_MIN} league minutes`)}"><i style="width:${pctW(mins / PERF_MIN)}"></i></div>
-        <p><b class="mono">${mins.toLocaleString()} / ${PERF_MIN}</b> <span>- ${left.toLocaleString()} min to unlock</span></p><div class="rd-chips">${chips}</div></div></div>`;
+        <p><b class="mono">${mins.toLocaleString(LOCALE)} / ${PERF_MIN}</b> <span>- ${left.toLocaleString(LOCALE)} min to unlock</span></p><div class="rd-chips">${chips}</div></div></div>`;
 }
 function secSsf() {
   const p = ppx.p, m = p.s_minutes || 0, p90 = k => m ? ((p[k] || 0) * 90 / m).toFixed(2) + ' / 90' : '';
   const t = (l, v, sub) => `<div class="ssf-t"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`;
-  const tiles = [t('Appearances', p.s_apps ?? 0, `${p.s_starts ?? 0} starts, ${p.s_substitute_appearances ?? 0} sub`), t('League minutes', m.toLocaleString(), `${m && p.s_apps ? Math.round(m / p.s_apps) : 0} per app`),
+  const tiles = [t('Appearances', p.s_apps ?? 0, `${p.s_starts ?? 0} starts, ${p.s_substitute_appearances ?? 0} sub`), t('League minutes', m.toLocaleString(LOCALE), `${m && p.s_apps ? Math.round(m / p.s_apps) : 0} per app`),
     t('Goals', p.s_goals ?? 0, p90('s_goals')), t('Assists', p.s_assists ?? 0, p90('s_assists')), t('Shots', p.s_shots ?? 0, p90('s_shots')), t('Key passes', p.s_key_passes ?? 0, p90('s_key_passes'))].join('');
   return `${h3i('level', 'Season so far', 'raw totals this season')}
     <div class="ssf2"><div class="ssf-g">${tiles}</div><div class="ssf-v">${histChart('Value', [['value', 'Value']], money)}</div></div>
@@ -2648,7 +2661,7 @@ function secPrev() {
   const simB = !sim ? '<span class="sk" style="height:90px;width:100%"></span>' : rows.length ? `<div class="sim-mini">${rows.slice(0, 3).map(r => simRow(r)).join('')}</div>`
     : `<div class="gate-mini"><b>Comparable minutes</b><p class="note">Players this close get matched once he has ${PERF_MIN} min.</p><span class="pill gate-chip">Similar players</span></div>`;
   return `${h3i('pizza', 'Provisional per-90', `raw, dashed = median ${plural(grp)} with ${PERF_MIN}+ min`)}<div class="pv">${bars}</div>
-    <p class="note">Percentiles at ${PERF_MIN} min: ${m.toLocaleString()} min is too small a sample to rank him.</p>
+    <p class="note">Percentiles at ${PERF_MIN} min: ${m.toLocaleString(LOCALE)} min is too small a sample to rank him.</p>
     <div class="pv-sim">${h3i('similar', 'Similar players', '<span class="pill gate-chip">provisional</span>')}${simB}</div>`;
 }
 function secGatePos() {
@@ -2739,13 +2752,13 @@ function secKpis(x = ppx) {
     p.free_agent ? ['No contract', C.good] : ml == null ? NA : ml <= 6 ? ['Expiring', C.bad] : ml <= 12 ? ['Final year', C.orange] : [`${leftTxt(ml).replace(' years', ' yrs')} left`, ml <= 24 ? C.ok : C.muted], 'Contract end and what is left'));
   const r = p.s_avg_rating;
   out.push(k('Avg rating', r ? r.toFixed(2) : 'n/a', r ? ratingColor(r) : C.muted,
-    !r ? ['No league games', C.muted] : mins < 500 ? ['Small sample', C.muted] : r >= 7.3 ? ['Outstanding', C.good] : r >= 6.9 ? ['Strong', C.good] : r >= 6.6 ? ['Solid', C.ok] : ['Below par', C.warn], `${p.s_apps ?? 0} apps, ${mins.toLocaleString()} min`));
+    !r ? ['No league games', C.muted] : mins < 500 ? ['Small sample', C.muted] : r >= 7.3 ? ['Outstanding', C.good] : r >= 6.9 ? ['Strong', C.good] : r >= 6.6 ? ['Solid', C.ok] : ['Below par', C.warn], `${p.s_apps ?? 0} apps, ${mins.toLocaleString(LOCALE)} min`));
   return out.join('');
 }
 // Full hero: the CA number large with its level word, ranks, the written report, contract bar.
 function secHero() {
   const { p, grp, abil } = ppx, ca = p.ability_current, pa = p.ability_potential;
-  const rk = (a, n, who) => a == null || !n ? '' : `<div class="hr-rk"><span>${who}</span><i><i style="width:${pctW(1 - a / n)};background:${pctColor(100 - a / n * 100)}"></i></i><b>#${(a + 1).toLocaleString()}</b><small>of ${n.toLocaleString()}</small></div>`;
+  const rk = (a, n, who) => a == null || !n ? '' : `<div class="hr-rk"><span>${who}</span><i><i style="width:${pctW(1 - a / n)};background:${pctColor(100 - a / n * 100)}"></i></i><b>#${(a + 1).toLocaleString(LOCALE)}</b><small>of ${n.toLocaleString(LOCALE)}</small></div>`;
   return `${h3i('ability', 'Where his ability ranks', META.game_date ? esc(META.game_date) : '')}
     ${abil ? `<div class="hr-rks">${rk(abil.ca, abil.n, `CA - ${plural(grp)}`)}${rk(abil.pa, abil.n, `PA - ${plural(grp)}`)}${rk(abil.caA, abil.na, `CA, age ${p.age - 1}-${p.age + 1}`)}${rk(abil.paA, abil.na, `PA, age ${p.age - 1}-${p.age + 1}`)}</div>` : '<span class="sk" style="height:70px;width:100%"></span>'}
 `;
@@ -2852,7 +2865,7 @@ function allStats() {
   if (!p.s_minutes) return '<p class="note">No league minutes this season: no stats to show yet.</p>';
   const { phases, top, low } = statPhases(p, grp, pool), shown = phases.filter(([, rows]) => rows.some(r => r.T || r.N));
   const cur = shown.find(([, , g]) => g === AST_PH) || shown[0]; if (!cur) return '<p class="note">No stats to show yet.</p>';
-  const fmtT = (v, kind) => v == null ? 'n/a' : kind === '%' ? Math.round(v) + '%' : kind === 'r' ? v.toFixed(2) : kind === 1 ? (Math.abs(v) < 100 ? v.toFixed(1) : Math.round(v).toLocaleString()) : Math.round(v).toLocaleString();
+  const fmtT = (v, kind) => v == null ? 'n/a' : kind === '%' ? Math.round(v) + '%' : kind === 'r' ? v.toFixed(2) : kind === 1 ? (Math.abs(v) < 100 ? v.toFixed(1) : Math.round(v).toLocaleString(LOCALE)) : Math.round(v).toLocaleString(LOCALE);
   const fmtN = r => r.N == null ? 'n/a' : r.kind === 'm' ? Math.round(r.N) + '%' : r.N.toFixed(r.kind === 1 && r.N >= 10 ? 1 : 2);
   const med = rows => { const ps = rows.map(r => r.pc).filter(x => x != null); return ps.length ? Math.round(median(ps)) : null; };
   const rail = shown.map(([t, rows, g]) => { const m = med(rows), on = g === cur[2];
@@ -2910,7 +2923,7 @@ function secRead() {
   return `${h3i('where', 'Profile read', small ? `from ${PERF_MIN} min` : `percentiles vs ${plural(grp)} with ${PERF_MIN}+ min`)}
     <div class="rd-grid"><div><p class="rd-id">${best ? `Plays like a <b>${esc(label('role_' + best))}</b>` : 'No stats role yet'}${md ? `, strongest at <b>${esc(md[0])}</b>` : ''}</p>
     ${pos.length ? `<div class="rd-pos">${pos.map(([k, v]) => `<span class="tag" title="${esc(`${k}: ${famTxt(v)}`)}">${k} <small>${famTxt(v)}</small></span>`).join('')}</div>` : ''}
-    <p class="rd-conf"><b style="color:${conf[1]}">${conf[0]} confidence</b>, ${mins.toLocaleString()} min, ${p.s_starts ?? 0} starts, ${p.s_substitute_appearances ?? 0} sub</p></div>
+    <p class="rd-conf"><b style="color:${conf[1]}">${conf[0]} confidence</b>, ${mins.toLocaleString(LOCALE)} min, ${p.s_starts ?? 0} starts, ${p.s_substitute_appearances ?? 0} sub</p></div>
     <div>${small ? minsNote(mins) : ovl + chips}</div></div>`;
 }
 function secCanvas() {
@@ -3072,7 +3085,7 @@ function seasonStrip(p, gk) {
   const apps = n(p.s_starts) + n(p.s_substitute_appearances) || n(p.s_apps);
   const pair = gk ? [it(n(p.s_clean_sheets), 'clean sheets'), it(n(p.s_goals_allowed), 'conceded', p90(p.s_goals_allowed) ? p90(p.s_goals_allowed) + ' per 90' : '')]
     : [it(n(p.s_goals), n(p.s_goals) === 1 ? 'goal' : 'goals', p90(p.s_goals) ? p90(p.s_goals) + ' per 90' : ''), it(n(p.s_assists), n(p.s_assists) === 1 ? 'assist' : 'assists', p90(p.s_assists) ? p90(p.s_assists) + ' per 90' : '')];
-  return `<div class="pp-season" role="group" aria-label="This season"><em>Season</em>${it(apps, apps === 1 ? 'app' : 'apps', `${n(p.s_starts)} starts, ${n(p.s_substitute_appearances)} as a sub`)}${it(m.toLocaleString(), 'min')}${pair.join('')}
+  return `<div class="pp-season" role="group" aria-label="This season"><em>Season</em>${it(apps, apps === 1 ? 'app' : 'apps', `${n(p.s_starts)} starts, ${n(p.s_substitute_appearances)} as a sub`)}${it(m.toLocaleString(LOCALE), 'min')}${pair.join('')}
     ${!gk && p90(p.s_goals) ? it(p90(p.s_goals), 'G/90') + it(p90(p.s_assists), 'A/90') : ''}
     <span><b style="color:${p.s_avg_rating ? ratingColor(p.s_avg_rating) : C.muted}">${p.s_avg_rating ? p.s_avg_rating.toFixed(2) : 'n/a'}</b>avg rating</span></div>`;
 }
@@ -3500,7 +3513,7 @@ function esLive() {
     if (!$('#es').open) return;
     const el = $('#esLive'), t = r && r.ok ? (await r.json()).total : null;
     el.classList.toggle('zero', t === 0);
-    el.innerHTML = t == null ? 'Could not count' : t === 0 ? '<b>0</b> players match: loosen a criterion' : `<b>${t.toLocaleString()}</b> player${t === 1 ? '' : 's'} match`;
+    el.innerHTML = t == null ? 'Could not count' : t === 0 ? '<b>0</b> players match: loosen a criterion' : `<b>${t.toLocaleString(LOCALE)}</b> player${t === 1 ? '' : 's'} match`;
     if (t !== esN) { void el.offsetWidth; el.classList.add('tick'); } esN = t;
   }, 350);
 }
@@ -3514,13 +3527,13 @@ function lgSuggest() {
   const q = $('#esLgQ').value.trim().toLowerCase(), box = $('#esLgList');
   if (!q) { box.innerHTML = ''; $('#esLgQ').setAttribute('aria-expanded', 'false'); return; }
   const rank = t => { t = (t || '').toLowerCase(); return t.startsWith(q) ? 0 : t.split(/[\s().-]+/).some(w => w.startsWith(q)) ? 1 : t.includes(q) ? 2 : 9; };
-  const lg = (META.leagues || []).map(l => ({ ...l, r: Math.min(rank(l.name.startsWith(l.nation + ' -') ? '' : l.name), rank(l.nation) + 1) })).filter(l => l.r < 9 && !D.leagues.includes(l.key))
+  const lg = (META.leagues || []).map(l => ({ ...l, r: Math.min(rank(l.name.startsWith(l.nation + ' -') ? '' : l.name), Math.min(rank(l.nation), rank(t(l.nation || ''))) + 1) })).filter(l => l.r < 9 && !D.leagues.includes(l.key))
     .sort((a, b) => a.r - b.r || (b.level ?? 0) - (a.level ?? 0) || b.players - a.players).slice(0, 8);  // "eng": Premier League first
-  const cn = (META.club_nations || []).map(c => ({ key: 'c:' + c.name, name: `${c.name} (all clubs)`, nation: c.name, players: c.players, r: rank(c.name) }))
+  const cn = (META.club_nations || []).map(c => ({ key: 'c:' + c.name, name: `${c.name} (all clubs)`, nation: c.name, players: c.players, r: Math.min(rank(c.name), rank(t(c.name))) }))
     .filter(c => c.r < 9 && !D.leagues.includes(c.key)).sort((a, b) => a.r - b.r || b.players - a.players).slice(0, 4);
   const out = [...lg];
   cn.forEach(c => { const i = out.map(l => l.nation).lastIndexOf(c.nation); out.splice(i < 0 ? out.length : i + 1, 0, c); });
-  box.innerHTML = out.slice(0, 8).map((l, i) => `<button type="button" class="ac-item${i ? '' : ' on'}" role="option" aria-selected="${!i}" data-eslg="${esc(l.key)}"><b><span class="flag">${flag(natCode(l.nation))}</span> ${esc(l.name)}</b><span class="mono muted">${l.players.toLocaleString()}</span></button>`).join('')
+  box.innerHTML = out.slice(0, 8).map((l, i) => `<button type="button" class="ac-item${i ? '' : ' on'}" role="option" aria-selected="${!i}" data-eslg="${esc(l.key)}"><b><span class="flag">${flag(natCode(l.nation))}</span> ${esc(l.name)}</b><span class="mono muted">${l.players.toLocaleString(LOCALE)}</span></button>`).join('')
     || '<p class="muted" style="padding:8px 10px;margin:0;font-size:13px">No league or country matches.</p>';
   $('#esLgQ').setAttribute('aria-expanded', 'true'); box.scrollIntoView({ block: 'nearest' });  // near the footer the list would open below the fold
 }
@@ -3529,8 +3542,8 @@ function natSuggest() {
   const q = $('#esNatQ').value.trim().toLowerCase(), box = $('#esNatList');
   if (!q) { box.innerHTML = ''; $('#esNatQ').setAttribute('aria-expanded', 'false'); return; }
   const rank = t => { t = t.toLowerCase(); return t.startsWith(q) ? 0 : t.split(/[\s-]+/).some(w => w.startsWith(q)) ? 1 : t.includes(q) ? 2 : 9; };
-  const out = (META.nations || []).map(n => ({ ...n, r: rank(n.name) })).filter(n => n.r < 9 && !D.nations.includes(n.name)).sort((a, b) => a.r - b.r || b.players - a.players).slice(0, 8);
-  box.innerHTML = out.map((n, i) => `<button type="button" class="ac-item${i ? '' : ' on'}" role="option" aria-selected="${!i}" data-esnat="${esc(n.name)}"><b><span class="flag">${flag(n.code)}</span> ${esc(n.name)}</b><span class="mono muted">${n.players.toLocaleString()}</span></button>`).join('')
+  const out = (META.nations || []).map(n => ({ ...n, r: Math.min(rank(n.name), rank(t(n.name))) })).filter(n => n.r < 9 && !D.nations.includes(n.name)).sort((a, b) => a.r - b.r || b.players - a.players).slice(0, 8);
+  box.innerHTML = out.map((n, i) => `<button type="button" class="ac-item${i ? '' : ' on'}" role="option" aria-selected="${!i}" data-esnat="${esc(n.name)}"><b><span class="flag">${flag(n.code)}</span> ${esc(n.name)}</b><span class="mono muted">${n.players.toLocaleString(LOCALE)}</span></button>`).join('')
     || '<p class="muted" style="padding:8px 10px;margin:0;font-size:13px">No nation matches.</p>';
   $('#esNatQ').setAttribute('aria-expanded', 'true'); $('#esNatList')?.scrollIntoView({ block: 'nearest' });
 }
@@ -4163,7 +4176,7 @@ function cmpPick() {
       <div id="cmpHits" class="cmp-hits" hidden></div></div>`;
   $('#cmpQ').focus();
   const base = { start: 0, mode: MODE, gender: A.gender || undefined };
-  api('/api/players', { ...base, end: 1 }).then(r => r.ok ? r.json() : null).then(d => { if (d?.total && $('#cmpQ')) $('#cmpQ').placeholder = `Search ${d.total.toLocaleString()} players by name or club…`; }).catch(() => {});
+  api('/api/players', { ...base, end: 1 }).then(r => r.ok ? r.json() : null).then(d => { if (d?.total && $('#cmpQ')) $('#cmpQ').placeholder = `Search ${d.total.toLocaleString(LOCALE)} players by name or club…`; }).catch(() => {});
   const nat = (A.natural_positions || '').split(';')[0], pos = CMP_POS[nat] || nat, v = A.free_agent ? null : A.transfer_value;
   const filters = v ? { transfer_value: { filterType: 'number', type: 'inRange', filter: Math.round(v * .65), filterTo: Math.round(v * 1.35) } } : {};
   api('/api/players', { ...base, end: 9, positions: pos ? [pos] : [], filters, sort: [{ colId: 'stat_score', sort: 'desc' }] }).then(r => r.ok ? r.json() : null).catch(() => null)
@@ -4286,8 +4299,8 @@ async function cmpShow(uid) {
     const txt = `${l}: ${A.name} ${fmtM(k, fn(A))} (${ordN(pa)} percentile), ${B.name} ${fmtM(k, fn(B))} (${ordN(pb)} percentile)${lower ? ', lower is better' : ''}`;
     return `<div class="db" role="img" aria-label="${esc(txt)}" title="${esc(txt)}"><span aria-hidden="true">${l}</span><div class="db-tr" aria-hidden="true"><i class="md"></i><i class="ln ${d > 0 ? 'wa' : d < 0 ? 'wb' : ''}" style="left:${lo}%;width:${hi - lo}%"></i>
       <i class="pa" style="left:${pa}%"></i><i class="pb" style="left:${pb}%"></i></div><b class="mono" aria-hidden="true"><i class="ka">●</i> ${fmtM(k, fn(A))}, <i class="kb">◆</i> ${fmtM(k, fn(B))}</b></div>`; };
-  const short = [A, B].filter(x => (x.s_minutes || 0) < PERF_MIN).map(x => `${esc(x.name)} has ${(x.s_minutes || 0).toLocaleString()} min`);
-  const base = cmpFly('League minutes', A.s_minutes || 0, B.s_minutes || 0, { max: Math.max(A.s_minutes || 0, B.s_minutes || 0, 1), f: v => (v ?? 0).toLocaleString() })
+  const short = [A, B].filter(x => (x.s_minutes || 0) < PERF_MIN).map(x => `${esc(x.name)} has ${(x.s_minutes || 0).toLocaleString(LOCALE)} min`);
+  const base = cmpFly('League minutes', A.s_minutes || 0, B.s_minutes || 0, { max: Math.max(A.s_minutes || 0, B.s_minutes || 0, 1), f: v => (v ?? 0).toLocaleString(LOCALE) })
     + cmpFly('Appearances', A.s_apps ?? null, B.s_apps ?? null, { max: Math.max(A.s_apps || 0, B.s_apps || 0, 1) });
   const rows = both.length >= 3 ? both.map(k => bell(k)) : ks.map(k => { const [l, fn, , , lower] = M[k], a = fn(A), b = fn(B); return cmpFly(l, a, b, { ph: 'sea', max: Math.max(a ?? 0, b ?? 0) || 1, f: v => v == null ? 'n/a' : fmtM(k, v), lower }); });
   const allStats = (rows.length > 10 ? grid(2, rows.slice(0, Math.ceil(rows.length / 2)).join(''), rows.slice(Math.ceil(rows.length / 2)).join('')) : rows.join(''))
@@ -4481,7 +4494,7 @@ async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, m
     if (!r.ok) throw Object.assign(new Error(d.detail === 'busy' ? 'Another save is already loading.' : d.detail || 'Upload failed'), { status: r.status });
     if (EMPTY) { location.reload(); return null; }
     META.game_date = d.game_date; META.save = d.save; loadSL(); renderLists(); peerCache.clear(); allCache.clear();
-    toast(`Loaded ${Number(d.rows).toLocaleString()} players, game date ${d.game_date}`, 'good', 5000);
+    toast(`Loaded ${Number(d.rows).toLocaleString(LOCALE)} players, game date ${d.game_date}`, 'good', 5000);
     refresh(); renderSummary();
     if (CLUB) { CLUB = null; if (st.page === 'club') loadClub(); }
     return null;
@@ -4637,7 +4650,7 @@ async function init() {
     columnDefs: gridColDefs(), defaultColDef: { sortable: true, resizable: true, floatingFilter: true, suppressHeaderMenuButton: true },
     rowModelType: 'infinite', cacheBlockSize: 100, maxBlocksInCache: 60, rowHeight: SET.density === 'compact' ? 30 : 40,
     pagination: true, paginationPageSize: PAGE_SIZE, paginationPageSizeSelector: PAGE_SIZES,
-    localeText: { to: t('to'), of: t('of'), page: t('Page'), pageSizeSelectorLabel: t('Page Size:'), thousandSeparator: LANG === 'en' ? ',' : '\u202f', decimalSeparator: LANG === 'en' ? '.' : ',' },
+    localeText: { to: t('to'), of: t('of'), page: t('Page'), pageSizeSelectorLabel: t('Page Size:'), ...(LANG === 'de' ? GRID_DE : {}), thousandSeparator: LANG === 'en' ? ',' : LANG === 'de' ? '.' : '\u202f', decimalSeparator: LANG === 'en' ? '.' : ',' },
     onPaginationChanged: e => { if (e.newPageSize) try { localStorage.setItem('fm26_page_size', grid.paginationGetPageSize()); } catch {} }, headerHeight: 36, floatingFiltersHeight: 34,
     getRowId: p => String(p.data.uid),
     overlayNoRowsTemplate: emptyState('Nobody on the teamsheet', 'No players match these filters. Loosen one or reset.', '<button class="btn" onclick="resetAll()">Reset filters</button>'),
@@ -4691,8 +4704,9 @@ $('#reset').onclick = resetAll;
 $('#exportBtn').onclick = exportCSV;
 // Save picker: one tab per game folder (FM27, FM26), modelled on FM's own load dialog.
 const SP = { games: [], tab: null, sel: null, fail: null, busy: false, tok: 0 };
-const spDate = t => { const d = new Date(t * 1000), z = n => String(n).padStart(2, '0');
-  return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${z(d.getFullYear() % 100)} - ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const spDate = timestamp => { const d = new Date(timestamp * 1000), z = n => String(n).padStart(2, '0');
+  const day = [z(d.getDate()), z(d.getMonth() + 1), z(d.getFullYear() % 100)].join(LANG === 'de' ? '.' : '/');
+  return `${day} - ${z(d.getHours())}:${z(d.getMinutes())}`; };
 const spMB = b => `${Math.max(1, Math.round(b / 1048576))} ${t('MB')}`;
 const spGame = () => SP.games.find(g => g.game === SP.tab) || { saves: [] };
 async function openLoad() {
@@ -4717,7 +4731,7 @@ function spRender() {
       <span>Played ${SP.tab} somewhere else? <button type="button" class="lnk" data-browse>Browse...</button> or drop a .fm file anywhere in this window.</span></div>`;
   } else {
     $('#spBody').innerHTML = `<div class="sp-list"><div class="sp-lh"><span></span><span>Name</span><span>Last saved</span><span style="text-align:right">Size</span></div>
-      <div class="sp-rows" role="radiogroup" aria-label="${SP.tab} saves">${g.saves.map(s => `<button type="button" class="sp-row${SP.fail === s.name ? ' fail' : ''}" role="radio" aria-checked="${SP.sel === s.name}" data-save="${esc(s.name)}"><span class="rd"></span><span class="nm" title="${esc(s.name)}">${esc(s.name.replace(/\.fm$/i, ''))}</span><span class="dt">${spDate(s.mtime)}</span><span class="sz">${spMB(s.size)}</span></button>`).join('')}</div></div>
+      <div class="sp-rows" role="radiogroup" aria-label="${SP.tab} saves">${g.saves.map(s => `<button type="button" class="sp-row${SP.fail === s.name ? ' fail' : ''}" role="radio" aria-checked="${SP.sel === s.name}" data-save="${esc(s.name)}"><span class="rd"></span><span class="nm" data-no-i18n title="${esc(s.name)}">${esc(s.name.replace(/\.fm$/i, ''))}</span><span class="dt">${spDate(s.mtime)}</span><span class="sz">${spMB(s.size)}</span></button>`).join('')}</div></div>
       <div class="sp-info" id="spInfo"></div>`;
     spInfo();
   }
@@ -4735,8 +4749,8 @@ async function spInfo(fetchIt) {
   box.className = 'sp-info';
   const kv = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
   const draw = (i = {}) => {
-    box.innerHTML = `<h3>${esc(s.name.replace(/\.fm$/i, ''))}</h3><dl class="sp-kv">${kv('Game', `<span class="sp-gm">${esc(i.game || SP.tab)}</span>`)}`
-      + (i.game_date ? kv('In-game date', `<span class="mono">${i.game_date.split('-').reverse().join('/')}</span>`) : i.game_date === undefined ? kv('In-game date', '<span class="sk" style="width:40%;height:14px"></span>') : '')
+    box.innerHTML = `<h3><span data-no-i18n>${esc(s.name.replace(/\.fm$/i, ''))}</span></h3><dl class="sp-kv">${kv('Game', `<span class="sp-gm">${esc(i.game || SP.tab)}</span>`)}`
+      + (i.game_date ? kv('In-game date', `<span class="mono">${esc(dDate(i.game_date))}</span>`) : i.game_date === undefined ? kv('In-game date', '<span class="sk" style="width:40%;height:14px"></span>') : '')
       + (i.club === undefined ? kv('Managing', '<span class="sk" style="width:60%;height:14px"></span>') : i.club ? kv('Managing', esc(i.club)) : '')
       + (SP.fail === s.name ? '' : kv('Last saved', `<span class="mono">${spDate(s.mtime)}</span>`) + kv('Size', `<span class="mono">${spMB(s.size)}</span>`)) + '</dl>'
       + (SP.fail === s.name ? `<div class="sp-fail" role="alert"><b>⚠ This save could not be opened</b>${(i.game || SP.tab) === 'FM27'

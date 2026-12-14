@@ -6,15 +6,15 @@ PORT = 8765  # fixed: the page keeps shortlist/searches in localStorage, which i
 
 # Shown at once while the server starts. On the first launch of a new build (install, update) macOS checks every
 # library the first time it loads: importing DuckDB, numpy and the rest then takes 10+ s instead of under one.
-SPLASH = """<!doctype html><meta charset="utf-8"><style>
+SPLASH = """<!doctype html><html lang="de"><meta charset="utf-8"><style>
 html,body{height:100%;margin:0;background:#0b0f13;color:#e6edf3;font:15px system-ui,sans-serif}
 body{display:grid;place-content:center;gap:14px;text-align:center}
 b{font-size:22px;letter-spacing:.04em}p{margin:0;color:#8b98a5;max-width:380px;line-height:1.5}
 i{display:block;width:180px;height:3px;margin:6px auto 0;border-radius:3px;background:#222d38;overflow:hidden;position:relative}
 i:after{content:"";position:absolute;inset:0;width:40%;background:#4aa3ff;animation:s 1.2s ease-in-out infinite}
 @keyframes s{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-</style><b>SCOUTSHEET</b><i></i><p>Starting…<br>The first launch after an install or an update takes a few more seconds while your computer checks the app.</p>"""
-FAILED = SPLASH.split("<i>")[0] + "<p>ScoutSheet could not start. Close this window and open it again.</p>"
+</style><b>SCOUTSHEET</b><i></i><p>ScoutSheet startet…<br>Beim ersten Start nach der Installation oder einem Update prüft der Computer die App. Das kann etwas länger dauern.</p>"""
+FAILED = SPLASH.split("<i>")[0] + "<p>ScoutSheet konnte nicht gestartet werden. Schließe das Fenster und öffne die App erneut.</p>"
 
 
 def is_scout(port) -> bool:
@@ -101,11 +101,11 @@ def offer_move():
     if not app or app.parent in (Path("/Applications"), Path.home() / "Applications") or asked.exists():
         return False
     asked.touch()
-    r = subprocess.run(["osascript", "-e", 'button returned of (display dialog "Move ScoutSheet to the Applications '
-                        'folder?" & return & return & "Updates install automatically from there." buttons '
-                        '{"Not now", "Move to Applications"} default button 2 with title "ScoutSheet" with icon note)'],
+    r = subprocess.run(["osascript", "-e", 'button returned of (display dialog "ScoutSheet in den Ordner „Programme“ '
+                        'verschieben?" & return & return & "Dort kann ScoutSheet Updates automatisch installieren." buttons '
+                        '{"Später", "In Programme verschieben"} default button 2 with title "ScoutSheet" with icon note)'],
                        capture_output=True, text=True)
-    if r.stdout.strip() != "Move to Applications":
+    if r.stdout.strip() != "In Programme verschieben":
         return False
     dest = Path("/Applications") / app.name
     tmp, old = dest.with_name(".ScoutSheet-new.app"), dest.with_name(".ScoutSheet-old.app")

@@ -47,6 +47,7 @@ def test_realism_controls_persist_for_each_club(server):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         page = browser.new_page()
+        page.add_init_script("localStorage.setItem('fm26_lang', 'en')")
         page.goto(server)
         page.wait_for_function("typeof realismSettings === 'function'", timeout=3000)
         mount = """() => {
@@ -72,4 +73,33 @@ def test_realism_controls_persist_for_each_club(server):
         assert page.evaluate('realismSettings().realism') == 'realistic'
         page.evaluate('CLUB.club_uid = 456')
         assert page.evaluate('realismSettings().realism') == 'off'
+        browser.close()
+
+
+def test_german_catalog_is_used_by_default(server):
+    import json
+    import re
+    from pathlib import Path
+
+    catalogs = Path(__file__).resolve().parents[1] / 'static' / 'i18n'
+    en_keys = json.loads((catalogs / 'es.json').read_text(encoding='utf-8'))
+    de = json.loads((catalogs / 'de.json').read_text(encoding='utf-8'))
+    assert en_keys.keys() <= de.keys()
+    for key, value in de.items():
+        assert sorted(re.findall(r'\{\w+\}', key)) == sorted(re.findall(r'\{\w+\}', value)), key
+
+    import telemetry
+    telemetry.set_consent(False)
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(channel='chrome')
+        page = browser.new_page()
+        page.goto(server)
+        assert page.locator('html').get_attribute('lang') == 'de'
+        assert page.locator('#loadBtn').inner_text() == 'Spielstand laden'
+        assert page.locator('.nav [data-page="club"]').inner_text().casefold().startswith('mein verein')
+        page.locator('#load[open] [data-load-close]').first.click()
+        page.get_by_role('button', name='Einstellungen', exact=True).click()
+        assert page.locator('[data-set="lang"][data-v="de"]').get_attribute('aria-pressed') == 'true'
+        assert page.evaluate("trText('Quick view of Dion Morina')") == 'Kurzübersicht zu Dion Morina'
+        assert page.evaluate("trText('No FM27 saves found')") == 'Keine Spielstände für FM27 gefunden'
         browser.close()
