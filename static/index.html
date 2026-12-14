@@ -1365,7 +1365,10 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 .show-chip.cf { background: color-mix(in srgb, var(--mode) 12%, var(--bg)); border-color: color-mix(in srgb, var(--mode) 45%, transparent); font-weight: 500; }
 #recoScope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #recoScope .show-chip.in { animation: esIn var(--t) var(--ease) both; }
-#loadBtn { flex: 0 0 auto; max-width: min(210px, 100%); margin-inline-start: auto; } #loadBtn span:last-child { overflow: hidden; text-overflow: ellipsis; }  /* the load progress label ("19% - <step>") never pushes the row off screen */
+#loadBtn { flex: none; width: 36px; padding: 0; justify-content: center; margin-inline-start: auto; }
+#loadBtn svg { width: 22px; height: 22px; }
+#loadBtn .spin, #loadBtn:disabled svg { display: none; }
+#loadBtn:disabled .spin { display: block; }
 /* The header steps follow the width left after the app zoom (--appz), not the screen's: a 16" MacBook (1728 px)
    is zoomed 1.14x and lays out in 1512 px. fitZoom sets .lw-1720 / .lw-1560 / .lw-1400 on <html>. */
 :where(.lw-1720) .nav kbd { display: none; }
@@ -1442,7 +1445,10 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
     <button data-g="" aria-pressed="true">All</button><button data-g="Men" aria-pressed="false">Men</button><button data-g="Women" aria-pressed="false">Women</button>
   </div>
   <button id="setBtn" class="icon-btn" aria-label="Settings" title="Settings"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
-  <button id="loadBtn" class="btn primary"><span>Load save</span></button>
+  <button id="loadBtn" class="btn primary" type="button" aria-label="Load save" title="Load save" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span class="spin" aria-hidden="true"></span>
+  </button>
   <input id="file" type="file" accept=".fm" hidden>
   <div id="progress" class="progress" aria-hidden="true"></div>
 </header>
@@ -4479,11 +4485,12 @@ async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, m
   if (uploading) return quiet ? { status: 409, message: 'Another save is already loading.' } : undefined;
   uploading = true;
   const btn = $('#loadBtn'), t0 = Date.now();
-  btn.disabled = true; $('#progress').classList.add('on');
+  btn.disabled = true; btn.title = 'Loading…'; $('#progress').classList.add('on');
   const bar = $('#progress'); bar.classList.add('pct'); creep = 0;
   const tick = async () => {
     const p = shownProgress(await statusProgress());
-    btn.innerHTML = `<span class="spin" aria-hidden="true"></span><span>${p ? `${p.pct}% - ${esc(p.step)}` : `Extracting… ${Math.round((Date.now() - t0) / 1000)}s`}</span>`;
+    if (!uploading) return;
+    btn.title = p ? `${p.pct}% - ${p.step}` : `Extracting… ${Math.round((Date.now() - t0) / 1000)}s`;
     if (p) bar.style.setProperty('--p', p.pct + '%');
   };
   tick(); const iv = setInterval(tick, 700);
@@ -4499,7 +4506,7 @@ async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, m
     if (CLUB) { CLUB = null; if (st.page === 'club') loadClub(); }
     return null;
   } catch (e) { if (quiet) return { status: e.status, message: e.message }; toast('Upload failed: ' + e.message, 'bad', 8000); }
-  finally { clearInterval(iv); uploading = false; btn.disabled = false; btn.innerHTML = '<span>Load save</span>'; $('#progress').classList.remove('on', 'pct'); $('#file').value = ''; }
+  finally { clearInterval(iv); uploading = false; btn.disabled = false; btn.title = 'Load save'; $('#progress').classList.remove('on', 'pct'); $('#file').value = ''; }
 }
 function upload(f) {
   if (!f) return;

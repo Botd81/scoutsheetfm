@@ -95,7 +95,10 @@ def test_german_catalog_is_used_by_default(server):
         page = browser.new_page()
         page.goto(server)
         assert page.locator('html').get_attribute('lang') == 'de'
-        assert page.locator('#loadBtn').inner_text() == 'Spielstand laden'
+        load_button = page.locator('#loadBtn')
+        assert load_button.get_attribute('aria-label') == 'Spielstand laden'
+        assert load_button.get_attribute('title') == 'Spielstand laden'
+        assert load_button.locator('svg').count() == 1
         assert page.locator('.nav [data-page="club"]').inner_text().casefold().startswith('mein verein')
         page.locator('#load[open] [data-load-close]').first.click()
         page.get_by_role('button', name='Einstellungen', exact=True).click()
@@ -115,4 +118,7 @@ def test_german_header_actions_fit_after_zoom(server):
             page.set_viewport_size({'width': width, 'height': 1086})
             bounds = page.locator('#loadBtn').evaluate('button => { const r = button.getBoundingClientRect(); return [r.left, r.right]; }')
             assert 0 <= bounds[0] < bounds[1] <= width, (width, bounds)
+            if width == 1800:
+                load_top = page.locator('#loadBtn').bounding_box()['y']
+                assert abs(page.locator('.nav').bounding_box()['y'] - load_top) < 16
         browser.close()
