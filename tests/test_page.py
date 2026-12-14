@@ -103,3 +103,16 @@ def test_german_catalog_is_used_by_default(server):
         assert page.evaluate("trText('Quick view of Dion Morina')") == 'Kurzübersicht zu Dion Morina'
         assert page.evaluate("trText('No FM27 saves found')") == 'Keine Spielstände für FM27 gefunden'
         browser.close()
+
+
+def test_german_header_actions_fit_after_zoom(server):
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(channel='chrome')
+        page = browser.new_page(viewport={'width': 1800, 'height': 1086})
+        page.goto(server)
+        page.evaluate('document.fonts.ready')
+        for width in (1800, 1440, 1024, 390):
+            page.set_viewport_size({'width': width, 'height': 1086})
+            bounds = page.locator('#loadBtn').evaluate('button => { const r = button.getBoundingClientRect(); return [r.left, r.right]; }')
+            assert 0 <= bounds[0] < bounds[1] <= width, (width, bounds)
+        browser.close()

@@ -32,7 +32,7 @@ kbd { font: 600 10px var(--f-mono); color: var(--muted); border: 1px solid var(-
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- Header ---------- */
-.top { height: var(--top); flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; }
+.top { min-height: var(--top); flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px 14px; padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; }
 .brand { display: flex; align-items: center; gap: 8px; font: 700 20px/1 var(--f-display); letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
 .brand b { color: var(--accent); }
 .brand svg { width: 28px; height: 28px; }
@@ -196,7 +196,7 @@ body .ag-theme-quartz-dark {
 .panel-msg { position: absolute; inset: 0; display: grid; place-items: center; }
 
 /* ---------- Drawer ---------- */
-.drawer { position: fixed; top: var(--top); right: 0; bottom: 0; width: 460px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; z-index: 20; box-shadow: var(--shadow); transform: translateX(105%); transition: transform var(--t-slow) var(--ease); overscroll-behavior: contain; }
+.drawer { position: fixed; top: var(--header-height, var(--top)); right: 0; bottom: 0; width: 460px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; z-index: 20; box-shadow: var(--shadow); transform: translateX(105%); transition: transform var(--t-slow) var(--ease); overscroll-behavior: contain; }
 .drawer.open { transform: none; }
 .dr-head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
 .dr-row { display: flex; align-items: flex-start; gap: 6px; }
@@ -1365,12 +1365,12 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 .show-chip.cf { background: color-mix(in srgb, var(--mode) 12%, var(--bg)); border-color: color-mix(in srgb, var(--mode) 45%, transparent); font-weight: 500; }
 #recoScope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #recoScope .show-chip.in { animation: esIn var(--t) var(--ease) both; }
-#loadBtn { max-width: 210px; } #loadBtn span:last-child { overflow: hidden; text-overflow: ellipsis; }  /* the load progress label ("19% - <step>") never pushes the row off screen */
+#loadBtn { flex: 0 0 auto; max-width: min(210px, 100%); margin-inline-start: auto; } #loadBtn span:last-child { overflow: hidden; text-overflow: ellipsis; }  /* the load progress label ("19% - <step>") never pushes the row off screen */
 /* The header steps follow the width left after the app zoom (--appz), not the screen's: a 16" MacBook (1728 px)
    is zoomed 1.14x and lays out in 1512 px. fitZoom sets .lw-1720 / .lw-1560 / .lw-1400 on <html>. */
 :where(.lw-1720) .nav kbd { display: none; }
-:where(.lw-1560) .top { gap: 10px; } :where(.lw-1560) #palBtn kbd { display: none; } :where(.lw-1560) .search { min-width: 130px; }  /* room for the Fair prices toggle */
-:where(.lw-1560) .top { padding: 0 12px; } :where(.lw-1560) .nav button { padding: 0 8px; } :where(.lw-1560) .seg button { padding: 0 8px; }  /* 1300-1560 laptops: one row still */
+:where(.lw-1560) .top { gap: 8px; padding-inline: 12px; } :where(.lw-1560) #palBtn kbd { display: none; } :where(.lw-1560) .search { min-width: 120px; }
+:where(.lw-1560) .nav button { padding: 0 6px; } :where(.lw-1560) .seg button { padding: 0 8px; }
 :where(.lw-1400) .brand span { display: none; }  /* the logo alone leaves room for the back / forward arrows */
 @media (max-width: 1300px) {  /* tablets and small laptops: two rows, pages and search above, data mode and save below */
   :root { --top: 96px; }
@@ -5016,6 +5016,10 @@ const fitZoom = () => { const f = Math.min(innerWidth / 1512, innerHeight / 827)
   for (const w of [1720, 1560, 1400]) r.classList.toggle('lw-' + w, innerWidth / app <= w);
   r.classList.toggle('pp-short', h < 800); r.classList.toggle('pp-vshort', h < 720); };
 addEventListener('resize', fitZoom); fitZoom();
+const header = $('header.top');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+}).observe(header);
 // The save loaded from FM's folder is tracked: when FM writes it again (or a newer save of the same club), offer a
 // reload. Never automatic. "Later" hides it until a different change (kept for this session only).
 let watchLater = '';
