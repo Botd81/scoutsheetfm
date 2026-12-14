@@ -39,3 +39,37 @@ def test_page_runs_without_js_errors(server):
         page.wait_for_timeout(1000)  # let startup code (status poll, first render) run; networkidle never comes: the page polls
         browser.close()
     assert errors == []
+
+
+def test_realism_controls_persist_for_each_club(server):
+    import telemetry
+    telemetry.set_consent(False)
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome")
+        page = browser.new_page()
+        page.goto(server)
+        page.wait_for_function("typeof realismSettings === 'function'", timeout=3000)
+        mount = """() => {
+            document.querySelectorAll('dialog[open]').forEach(d => d.close());
+            CLUB = {club_uid: 123, recruitment_context: {club_reputation: 4000, league_reputation: 3000}};
+            const el = document.createElement('section'); el.id = 'realismTest';
+            el.innerHTML = realismControls(); document.body.append(el);
+        }"""
+        page.evaluate(mount)
+        panel = page.locator('#realismTest')
+        assert panel.get_by_label('Club reputation').input_value() == '4'
+        assert panel.get_by_label('League reputation').input_value() == '3'
+        panel.get_by_role('button', name='Realistic', exact=True).click()
+        panel.get_by_label('Club reputation').fill('6.5')
+        panel.get_by_label('Club reputation').press('Tab')
+        assert page.evaluate('realismSettings()') == {'realism': 'realistic', 'club_reputation': 6500, 'league_reputation': None}
+        page.reload()
+        page.wait_for_function("typeof realismSettings === 'function'")
+        page.evaluate(mount)
+        assert page.locator('#realismTest').get_by_label('Club reputation').input_value() == '6.5'
+        page.locator('#realismTest').get_by_role('button', name='Use save values').click()
+        assert page.evaluate('realismSettings().club_reputation') is None
+        assert page.evaluate('realismSettings().realism') == 'realistic'
+        page.evaluate('CLUB.club_uid = 456')
+        assert page.evaluate('realismSettings().realism') == 'off'
+        browser.close()

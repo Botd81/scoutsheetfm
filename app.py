@@ -1884,7 +1884,8 @@ def squad_report(formation, mode="full", basis="attributes", pins=None, oop=None
                        "fam": [p[f"fam_{a}"] for a, *_ in slot_pr]} for p in squad],
             # No default budget / wage cap (a silent one hid most targets): the UI's money sliders run 0 -> /api/meta's max.
             "gender": gender, "top_wage": wages[0] if wages else 0,
-            "xi_median_wage": xi_wages[len(xi_wages) // 2] if xi_wages else 0}
+            "xi_median_wage": xi_wages[len(xi_wages) // 2] if xi_wages else 0,
+            "recruitment_context": recruitment_context(club["club_uid"])}
 
 
 @app.get("/api/club")
@@ -1934,6 +1935,30 @@ def club_pick(q: ClubPick):
     return club
 
 
+def recruitment_context(club_uid):
+    """Use save values when available; league strength is a club-reputation proxy."""
+    cols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    fields = [f"max({c})" if c in cols else "NULL" for c in ("club_reputation", "league_strength")]
+    club, league = con().execute(f"SELECT {', '.join(fields)} FROM players WHERE club_uid = ?", [club_uid]).fetchone()
+    if {"league_key", "club_reputation"} <= cols:
+        # Current league membership, not the former league in a recent signing's season stats.
+        league = con().execute("""SELECT avg(rep) FROM (
+            SELECT club_uid, max(club_reputation) AS rep FROM players
+            WHERE league_key IN (SELECT league_key FROM players WHERE club_uid = ?)
+              AND club_reputation BETWEEN 0 AND 10000 GROUP BY club_uid)""", [club_uid]).fetchone()[0]
+    valid = lambda v: round(v) if v is not None and 0 <= v <= 10000 else None
+    return {"club_reputation": valid(club), "league_reputation": valid(league), "league_estimated": True}
+
+
+def recruitment_limits(club, league):
+    """Initial, tunable heuristic, not FM's transfer-interest calculation (0..10000)."""
+    if club is None and league is None:
+        return None
+    reference = .75 * club + .25 * league if club is not None and league is not None else club if club is not None else league
+    return {"reference": round(reference), "realistic": min(10000, round(reference + 1000)),
+            "ambitious": min(10000, round(reference + 2500))}
+
+
 class TargetQuery(BaseModel):
     budget: int | None = None    # max transfer fee
     wage_max: int | None = None  # max weekly wage he currently earns (what we'd have to match)
@@ -1949,6 +1974,23 @@ class TargetQuery(BaseModel):
     roles: list[str] | None = None  # each slot's in-possession role key, "" = best role (None = the saved tactic's)
     oroles: list[str] | None = None  # same for the out-of-possession role (OOP_ROLES keys)
     search: Query | None = None     # Edit search criteria (positions ignored: the slot decides)
+    realism: str = "off"
+    club_reputation: int | None = None
+    league_reputation: int | None = None
+
+    @field_validator("realism")
+    @classmethod
+    def _realism(cls, v):
+        if v not in ("off", "realistic", "ambitious"):
+            raise ValueError("realism must be off, realistic or ambitious")
+        return v
+
+    @field_validator("club_reputation", "league_reputation")
+    @classmethod
+    def _reputation(cls, v):
+        if v is not None and not 0 <= v <= 10000:
+            raise ValueError("reputation must be between 0 and 10000")
+        return v
 
 
 def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
@@ -1956,6 +1998,13 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
     upgrade x slot need, plus how far under the fair fee they are, minus a penalty
     for wages above the club's structure (a well-paid player rarely takes a pay cut to move)."""
     club, mode = _club(), q.mode
+    context = rep["recruitment_context"]
+    limits = recruitment_limits(q.club_reputation if q.club_reputation is not None else context["club_reputation"],
+                                q.league_reputation if q.league_reputation is not None else context["league_reputation"])
+    cols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    reps = [f"CASE WHEN {c} BETWEEN 0 AND 10000 THEN {c} END" for c in
+            ("reputation_current", "reputation_world", "reputation_home") if c in cols]
+    player_rep = f"coalesce({', '.join(reps + ['NULL'])})" if reps else "NULL::INT"
     search_where, search_args = "", []
     if q.search:
         q.search.mode, q.search.positions, q.search.sort = mode, [], []
@@ -1971,6 +2020,10 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
         where = [f"positions_{col} >= {min_rating}", f"({fit}) > ?", "coalesce(club_uid, -1) <> ?",
                  "(transfer_value > 0 OR free_agent)"]
         args = [sf + 2, club["club_uid"]]
+        if q.realism != "off" and limits:
+            # Unknown player reputations remain visible and are labelled, never treated as zero.
+            where.append(f"({player_rep} IS NULL OR {player_rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
+            args.append(limits[q.realism])
         for cond, val in (("transfer_value <= ?", q.budget), ("coalesce(contract_wage, 0) <= ?", q.wage_max),
                           ("age <= ?", q.age_max)):
             if val is not None:
@@ -1985,14 +2038,21 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
                  f"+ 0.15 * CASE WHEN free_agent THEN 60 ELSE greatest(coalesce(deal_score, 0), 0) END "
                  f"- 4 * greatest(ln(greatest(coalesce(contract_wage, 0), 1) / {wage_ref}), 0)")
         # Fit/score are computed on the full table (moneyball fit uses positions_*), then rows come back mode-filtered.
-        cur = con().execute(f"""SELECT v.*, t.fit, t.fit_in, t.fit_out, t.score FROM {source(mode)} v JOIN (
-                                   SELECT uid, {fit} AS fit, {fit_sql(pos, mode, q.basis, False, role)} AS fit_in,
+        cur = con().execute(f"""SELECT v.*, t.fit, t.fit_in, t.fit_out, t.score, t.target_reputation FROM {source(mode)} v JOIN (
+                                   SELECT uid, {player_rep} AS target_reputation, {fit} AS fit, {fit_sql(pos, mode, q.basis, False, role)} AS fit_in,
                                           {ofit_sql(opos, mode, q.basis, orole)} AS fit_out, {score} AS score FROM (SELECT p.*, d.deal_score FROM players p
                                        JOIN (SELECT uid, deal_score_{mode} AS deal_score FROM players) d USING (uid))
                                    WHERE {' AND '.join(where)} {extra_where} ORDER BY score DESC LIMIT {per_pos}) t USING (uid)""", args)
         names = [d[0] for d in cur.description]
         for r in cur.fetchall():
             row = dict(zip(names, r))
+            if q.realism != "off":
+                allowance = 500 if row["free_agent"] else 0
+                pr = row["target_reputation"]
+                level = "unknown" if limits is None or pr is None else "realistic" if pr <= limits["realistic"] + allowance else "ambitious"
+                row["transfer_realism"] = {"level": level, "player_reputation": pr,
+                    "reference": limits["reference"] if limits else None, "free_agent_allowance": allowance}
+            row.pop("target_reputation")
             up = round(row["fit"] - sf, 1)
             deal, wage = row.get("deal_score"), row.get("contract_wage") or 0
             bits = [f"{pos}: +{up} fit over {(s['starter'] or {}).get('name', 'empty slot')}"]
@@ -2008,7 +2068,7 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
     best = {}
     for r in sorted(rows, key=lambda r: -r["score"]):
         best.setdefault(r["uid"], r)  # one entry per player, at his best-scoring slot
-    return {"rows": list(best.values())[:20]}
+    return {"rows": list(best.values())[:20], "recruitment_context": context, "realism_limits": limits}
 
 
 def _prepare(q: TargetQuery):

@@ -29,6 +29,21 @@ One click switches modes. Same save, same players, different eyes.
 
 ## What you get
 
+This fork adds **Transfer realism** to My Club → Filters, next to budget, wage,
+and age. Choose Off (the default), Realistic, or Ambitious. Club reputation comes
+from the save; league reputation is estimated from the mean reputation of clubs
+in your current league, with one vote per club. Both values can be overridden on
+a 0–10 scale, remembered for the club, and reset with **Use save values**.
+
+This is a configurable heuristic, not FM's player-interest calculation. The
+reference is 75% club and 25% league reputation; with only one available value it
+uses that value. Realistic permits player reputation up to reference +1.0,
+Ambitious up to +2.5. Free agents get another +0.5. Current player reputation is
+used first, with world/home reputation as fallbacks. Missing player or reference
+values leave candidates visible with an Unknown label. Existing budget, wage,
+age, search criteria, and sporting rankings still apply. The player's current
+club reputation is not a hard restriction, so prospects at big clubs can qualify.
+
 - **Your weak spots:** ScoutSheet rates every position in your team and shows the weakest first. Click one for the players who would make it better, with what they cost.
 - **Player profile:** where he plays, what he's good at, how he compares with players in his position, and in Moneyball, how well his season stats fit each role. Stats, price, contract and similar players are one tab away.
 - **Bargains:** every player gets a fair price, worked out from similar players (same kind of profile, age, level and contract) in your own save. Then you see who sells for far less than he's worth. In Moneyball, a player needs 900 minutes before he gets one.

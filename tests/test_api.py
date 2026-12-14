@@ -597,3 +597,86 @@ def test_club_out_of_possession_roles_param(squad, client):
     assert g(oroles="sweeper_keeper" + "," * 10).status_code == 200
     assert g(oroles="," * 10 + "sweeper_keeper").status_code == 400  # a keeper role at ST
     assert g(oroles="nope" + "," * 10).status_code == 400 and g(oroles=",").status_code == 400
+
+
+@pytest.fixture
+def recruitment_squad(squad):
+    squad.con().execute("""ALTER TABLE players ADD COLUMN reputation_current INT;
+        ALTER TABLE players ADD COLUMN club_reputation INT;
+        ALTER TABLE players ADD COLUMN league_strength DOUBLE;
+        UPDATE players SET club_reputation = 4000, league_strength = 3000 WHERE club_uid = 1;
+        UPDATE players SET reputation_current = CASE uid WHEN 100 THEN 4000 WHEN 101 THEN 5500 WHEN 102 THEN 8000 END
+        WHERE club_uid = 2""")
+    return squad
+
+
+def test_transfer_realism_filters_and_manual_context(recruitment_squad, client):
+    def rows(**kw):
+        r = client.post('/api/club/needs', json={"slot_index": 10, "age_max": 40, **kw})
+        assert r.status_code == 200, r.text
+        return r.json()['rows']
+    assert {p['uid'] for p in rows()} == {100, 101, 102}  # off remains compatible
+    assert [p['uid'] for p in rows(realism='realistic')] == [100]
+    ambitious = rows(realism='ambitious')
+    assert {p['uid'] for p in ambitious} == {100, 101}
+    assert next(p for p in ambitious if p['uid'] == 101)['transfer_realism']['level'] == 'ambitious'
+    assert {p['uid'] for p in rows(realism='realistic', club_reputation=8000, league_reputation=8000)} == {100, 101, 102}
+    assert [p['uid'] for p in rows(realism='realistic', league_reputation=10000)] == [101, 100]
+    assert [p['uid'] for p in rows(realism='realistic', budget=500000)] == []
+
+
+def test_transfer_realism_context_and_unknown_players(recruitment_squad, client):
+    context = client.get('/api/club').json()['recruitment_context']
+    assert context == {'club_reputation': 4000, 'league_reputation': 3000, 'league_estimated': True}
+    recruitment_squad.con().execute('UPDATE players SET reputation_current = NULL WHERE uid = 102')
+    r = client.post('/api/club/needs', json={'slot_index': 10, 'realism': 'realistic'}).json()
+    unknown = next(p for p in r['rows'] if p['uid'] == 102)
+    assert unknown['transfer_realism']['level'] == 'unknown'
+    assert {p['uid'] for p in r['rows']} == {100, 102}
+
+
+def test_transfer_realism_free_agent_allowance(recruitment_squad, client):
+    recruitment_squad.con().execute('UPDATE players SET reputation_current = 5000, free_agent = true, club_uid = NULL WHERE uid = 101')
+    q = {'slot_index': 10, 'realism': 'realistic'}
+    rows = client.post('/api/club/needs', json=q).json()['rows']
+    assert {p['uid'] for p in rows} == {100, 101}
+    assert next(p for p in rows if p['uid'] == 101)['transfer_realism']['free_agent_allowance'] == 500
+
+
+@pytest.mark.parametrize('bad', [{'realism': 'guaranteed'}, {'club_reputation': -1}, {'league_reputation': 10001}])
+def test_transfer_realism_rejects_bad_input(squad, client, bad):
+    assert client.post('/api/club/needs', json=bad).status_code == 422
+
+
+def test_transfer_realism_uses_current_club_league(recruitment_squad, client):
+    con = recruitment_squad.con()
+    con.execute("""ALTER TABLE players ADD COLUMN league_key VARCHAR;
+        UPDATE players SET league_key = 'home', club_reputation = CASE club_uid WHEN 1 THEN 4000 ELSE 2000 END,
+        league_strength = 9000""")  # personal stats may still belong to a player's former league
+    context = client.get('/api/club').json()['recruitment_context']
+    assert context['league_reputation'] == 3000  # one vote per club, regardless of squad size
+
+
+def test_transfer_realism_filters_before_result_limit(recruitment_squad, client):
+    recruitment_squad.con().execute("""INSERT INTO players
+        SELECT players.* REPLACE (200 + i AS uid, 9000 AS reputation_current)
+        FROM players CROSS JOIN range(25) t(i) WHERE uid = 102""")
+    r = client.post('/api/club/needs', json={'slot_index': 10, 'realism': 'realistic'})
+    assert [p['uid'] for p in r.json()['rows']] == [100]
+
+
+@pytest.mark.parametrize('mode', ['full', 'fair', 'moneyball'])
+def test_transfer_realism_works_in_all_modes(recruitment_squad, client, mode):
+    recruitment_squad.con().execute('UPDATE players SET stat_score = 80 WHERE uid IN (100, 101)')
+    r = client.post('/api/club/needs', json={'slot_index': 10, 'realism': 'realistic', 'mode': mode, 'pins': {'10': 11}})
+    assert [p['uid'] for p in r.json()['rows']] == [100]
+
+
+def test_transfer_realism_missing_club_context_stays_unknown(recruitment_squad, client):
+    recruitment_squad.con().execute('UPDATE players SET club_reputation = NULL, league_strength = NULL')
+    q = {'slot_index': 10, 'realism': 'realistic'}
+    r = client.post('/api/club/needs', json=q).json()
+    assert {p['uid'] for p in r['rows']} == {100, 101, 102}
+    assert all(p['transfer_realism']['level'] == 'unknown' for p in r['rows'])
+    r = client.post('/api/club/needs', json={**q, 'club_reputation': 4000}).json()
+    assert [p['uid'] for p in r['rows']] == [100]
