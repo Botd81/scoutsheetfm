@@ -43,6 +43,10 @@ def saves_dir(game="FM26") -> Path:
     if env := os.environ.get("SCOUTSHEET_SAVES_DIR"):
         base = Path(env)
     else:
+        if sys.platform == "darwin" and game == "FM27":
+            local = Path.home() / "Spiele" / "FM 27" / "games"
+            if local.is_dir():
+                return local
         base = (Path.home() / "Library" / "Application Support" if sys.platform == "darwin" else _documents_dir()) / "Sports Interactive"
     return base / GAMES[game] / "games"
 

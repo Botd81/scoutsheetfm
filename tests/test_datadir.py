@@ -62,3 +62,21 @@ def test_old_data_folder_moves_to_the_new_name(tmp_path, monkeypatch):
     (old / "club.json").write_text("{}")
     assert data_dir() == tmp_path / ".local" / "share" / "scoutsheet"
     assert (data_dir() / "club.json").read_text() == "{}" and not old.exists()
+
+
+@pytest.mark.parametrize("game,local_exists,override,expected", [
+    ("FM27", True, False, "Spiele/FM 27/games"),
+    ("FM27", False, False, "Library/Application Support/Sports Interactive/Football Manager 27/games"),
+    ("FM26", True, False, "Library/Application Support/Sports Interactive/Football Manager 26/games"),
+    ("FM27", True, True, "custom/Football Manager 27/games"),
+])
+def test_mac_save_folder_prefers_local_fm27_games(tmp_path, monkeypatch, game, local_exists, override, expected):
+    from datadir import saves_dir
+    monkeypatch.setattr("sys.platform", "darwin")
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+    monkeypatch.delenv("SCOUTSHEET_SAVES_DIR", raising=False)
+    if local_exists:
+        (tmp_path / "Spiele" / "FM 27" / "games").mkdir(parents=True)
+    if override:
+        monkeypatch.setenv("SCOUTSHEET_SAVES_DIR", str(tmp_path / "custom"))
+    assert saves_dir(game) == tmp_path / expected

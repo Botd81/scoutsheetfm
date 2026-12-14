@@ -93,6 +93,10 @@ Windows: %APPDATA%\ScoutSheet\
 
 (Note: Set the SCOUTSHEET_DATA_DIR environment variable to override this storage path.)
 
+On macOS this fork looks for FM27 saves in `~/Spiele/FM 27/games` first, when
+that folder exists. Otherwise it uses the usual Sports Interactive save folder.
+`SCOUTSHEET_SAVES_DIR` still takes precedence over both locations.
+
 # 🙏 Credits & Shoutouts
 
 A massive shoutout to [Randal S. Olson](https://x.com/randal_olson) for creating the [fmsave](https://pypi.org/project/fmsave/) library. This project wouldn't be possible without his incredible work reverse-engineering Football Manager save files! Be sure to check out his other projects on [GitHub](https://github.com/rhiever).
