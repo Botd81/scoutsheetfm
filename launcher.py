@@ -75,7 +75,18 @@ def native_window(url, ready) -> bool:
         import webview
         webview.settings["ALLOW_DOWNLOADS"] = True  # CSV export
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # update link, GitHub
-        w = webview.create_window("ScoutSheet", html=SPLASH, width=1440, height=900, min_size=(1000, 680),
+        width, height = 1800, 1125
+        if sys.platform == "darwin":
+            from AppKit import NSScreen
+
+            screen = NSScreen.mainScreen()
+            if screen is not None:
+                available = screen.visibleFrame().size
+                width = min(width, int(available.width))
+                height = min(height, int(available.height))
+
+        w = webview.create_window("ScoutSheet", html=SPLASH, width=width, height=height,
+                                  min_size=(min(1000, width), min(680, height)),
                                   background_color="#0b0f13", text_select=True)  # pywebview blocks selection by default
         # Not private: shortlist and saved searches live in localStorage, kept next to the data.
         def shown():
