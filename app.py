@@ -2176,7 +2176,7 @@ def offer(q: OfferQuery):
         # Acceptance is the selling club's view, independent of whether the fee is fair for you.
         acceptance = "likely" if q.fee >= asking else "possible" if q.fee >= 0.8 * asking else "unlikely"
     if months is not None and months <= 6 and not p.get("free_agent"):
-        notes.append(f"Contract ends in {months} months: a pre-contract or a cut-price bid is realistic.")
+        notes.append(f"Contract ends in {months} months. The asking price estimate reflects the short contract.")
     if p.get("on_loan"):
         notes.append(f"On loan from {p.get('loan_parent_club_name')}; negotiate with the parent club.")
     if CLUB and wage > 1.25 * squad_report(_formation(None), mode)["top_wage"]:

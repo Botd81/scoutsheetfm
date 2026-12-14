@@ -3748,7 +3748,7 @@ function realismControls() {
 }
 function realismBadge(p) {
   const r = p.transfer_realism; if (!r) return '';
-  const text = { realistic: 'Realistic target', ambitious: 'Ambitious target', unknown: 'Realism unknown' }[r.level];
+  const text = { realistic: 'Within reputation range', ambitious: 'Above realistic reputation range', unknown: 'Reputation comparison unavailable' }[r.level];
   const reason = r.level === 'unknown' ? 'Missing player or club context: this player has not been excluded.'
     : `Player reputation ${(r.player_reputation / 1000).toFixed(1)} / 10; your reference ${(r.reference / 1000).toFixed(1)} / 10.${r.free_agent_allowance ? ' Extra allowance for a free agent.' : ''} Estimate, not confirmed interest.`;
   return `<span class="tag${r.level === 'ambitious' ? ' warn' : ''}" title="${esc(reason)}">${text}</span>`;
@@ -4071,7 +4071,8 @@ function evalOffer() {
 function renderVerdict(o) {
   // Fair prices off: drop every model figure; the verdict falls back to acceptance vs the asking estimate.
   if (!FAIR) o = { ...o, verdict: 'unknown', fair_fee: null, fair_wage: null, fair_fee_range: null, lenses: null, notes: o.notes?.filter(n => !/fair|value this player/i.test(n)) };
-  const [vt, vc] = FAIR ? VERDICT[o.verdict] || VERDICT.unknown : [null, (ACCEPT[o.acceptance] || ACCEPT.unknown)[1]], [at, ac] = ACCEPT[o.acceptance] || ['Acceptance unknown', C.muted];
+  const [at, ac] = o.asking_estimate === 0 && o.transfer_value == null ? ['No transfer fee needed', C.muted] : ACCEPT[o.acceptance] || ACCEPT.unknown;
+  const [vt, vc] = FAIR ? VERDICT[o.verdict] || VERDICT.unknown : [null, ac];
   const lo = o.fair_fee_range?.[0], hi = o.fair_fee_range?.[1];
   const marks = [['Fair value', o.fair_fee, C.good, ''], ['Your offer', o.fee, vc, 'you'], ['Asking', o.asking_estimate, C.warn, 'below'], ['Game value', o.transfer_value, C.accent, 'below']]
     .filter(m => m[1] != null && (m[1] > 0 || m[3] === 'you'));
@@ -4094,6 +4095,7 @@ function renderVerdict(o) {
     ${o.for_sale === false ? `<div class="nfs-banner">${NFS}<span>The game puts no price on ${esc(o.name)}: his club will not sell, whatever the bid.${FAIR ? ' The verdict below only says what he would be worth.' : ''}</span></div>` : ''}
     <div class="verdict">${vt ? `<span class="vbadge" style="--c:${vc}">${vt}</span>` : ''}
       <div><div class="accept" style="--c:${ac}">${at}</div>
+        <div class="muted" style="font-size:13px">Selling club estimate · Player interest unknown</div>
         <div class="muted" style="font-size:13px">${!FAIR ? (o.asking_estimate ? `Your bid is <b class="mono" style="color:var(--text)">${(o.fee / o.asking_estimate).toFixed(2)}×</b> the asking estimate` : 'No asking estimate for this player')
           : o.ratio != null ? `Your bid is <b class="mono" style="color:var(--text)">${o.ratio.toFixed(2)}×</b> the fair value` : 'No fair value for this player in this mode'}, <span class="mode-chip">${MODES[o.mode] || esc(o.mode)}</span></div></div></div>
     <div class="gauge" role="img" aria-label="${marks.map(m => `${m[0]} ${money(m[1])}`).join(', ')}${hi != null ? `, fair range ${money(lo)} to ${money(hi)}` : ''}">
