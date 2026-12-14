@@ -2,6 +2,11 @@
 
 # ⚽ ScoutSheet
 
+This fork fixes FM27 save imports by updating `fmsave` to 0.18.5 (including the
+27.2.0 stadium layout fix), accepting exports without matching leagues, and
+handling price models with no estimates. Download links below point to upstream
+releases; build this fork using the developer instructions below.
+
 **Sign the stats. Not the name.** A free scouting tool for Football Manager 26.
 
 ScoutSheet pulls every player out of your own FM26 save and puts them in one place. Scout them in the app, Moneyball style if you like, or export the data and dig in with your own tools. Find the players who are better than their price.
@@ -56,7 +61,7 @@ Your save is only read, never written, and never leaves your computer. The one o
 Built on `fmsave` (read-only save parsing), **FastAPI + DuckDB** for queries and **AG Grid** for the single-page frontend.
 
 ```bash
-git clone https://github.com/absalom12/scoutsheetfm.git
+git clone https://github.com/Botd81/scoutsheetfm.git
 cd scoutsheetfm
 
 # Python 3.12
@@ -69,6 +74,12 @@ venv/bin/python build.py        # standalone app (PyInstaller)
 ```
 
 Releases are built by GitHub Actions on a `v*` tag.
+
+To check a real save locally, run
+`SCOUTSHEET_TEST_SAVE="/path/to/career.fm" venv/bin/python -m pytest tests/test_save_import.py -q`.
+The test uses temporary app data, only reads the save, and never uploads it.
+Without that variable the real-save test is skipped; synthetic import regressions
+still run. Do not commit save files or extracted data.
 
 # 📁 Application Storage
 

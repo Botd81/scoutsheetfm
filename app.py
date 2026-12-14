@@ -879,7 +879,7 @@ def add_deals():
         CREATE OR REPLACE TABLE players AS
         WITH m AS (SELECT * REPLACE (CAST(uid AS BIGINT) AS uid) FROM read_csv_auto('{f.name}', nullstr='nan')),
              p AS (SELECT players.*,
-                          {", ".join(f"round(m.fee_{c}, -3) AS fair_fee_{c}, round(m.wage_{c}, -1) AS fair_wage_{c}" for c in model_cols)}
+                          {", ".join(f"round(CAST(m.fee_{c} AS DOUBLE), -3) AS fair_fee_{c}, round(CAST(m.wage_{c} AS DOUBLE), -1) AS fair_wage_{c}" for c in model_cols)}
                    FROM players LEFT JOIN m USING (uid))
         SELECT *, {", ".join(deal(k) + f" AS deal_{k}" for k in lenses)},
                   {", ".join(deal(m) + f" AS deal_score_{m}" for m in MODES)}
@@ -922,7 +922,8 @@ def load(d=None):
         LEFT JOIN cg USING (club_uid) GROUP BY 1""").fetchall()
     lk = league_keys([(i, db, NATIONS.get(n, (None,))[0], g, rep) for i, db, n, g, rep in lrows])
     con().execute("CREATE OR REPLACE TEMP TABLE lk (league_id BIGINT, league_key VARCHAR, league VARCHAR)")
-    con().executemany("INSERT INTO lk VALUES (?, ?, ?)", [(i, k, n) for i, (k, n) in lk.items()])
+    if lk:  # no simulated league, or no league clubs matched the player export
+        con().executemany("INSERT INTO lk VALUES (?, ?, ?)", [(i, k, n) for i, (k, n) in lk.items()])
     con().execute("CREATE OR REPLACE TEMP TABLE st AS " + (_stats_sql(j("season_stats.csv")) if has_s
                else "SELECT NULL::BIGINT AS player_uid LIMIT 0"))
     con().execute("CREATE OR REPLACE TEMP TABLE nat (id INT, name VARCHAR, code VARCHAR)")
