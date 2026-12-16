@@ -286,6 +286,23 @@ def test_club_targets_have_no_hidden_budget_or_wage_cap(squad, client):
     assert d["slots"][0]["starter"]["value"] == 1000000  # what the slot's budget follows in the UI
 
 
+@pytest.mark.parametrize(("gender", "other_gender", "expected"), [
+    ("Men", "Women", {100, 102}),
+    ("Women", "Men", {101}),
+])
+def test_club_targets_follow_team_gender(squad, client, gender, other_gender, expected):
+    squad.con().execute("UPDATE players SET gender = ? WHERE club_uid = 1", [gender])
+    squad.con().execute("UPDATE players SET gender = 'Women' WHERE uid = 101")
+    assert squad.club_gender(1) == gender
+    for endpoint in ("needs", "tactic"):
+        response = client.post(f"/api/club/{endpoint}", json={
+            "slot_index": 10, "gender": other_gender,
+            "search": {"gender": other_gender, "search": "P10"},
+        })
+        assert response.status_code == 200, response.text
+        assert {candidate["uid"] for candidate in response.json()["rows"]} == expected
+
+
 def test_zero_transfer_budget_includes_free_agents(squad, client):
     squad.con().execute("""UPDATE players SET transfer_value = NULL WHERE uid IN (100, 101);
         UPDATE players SET free_agent = true, club_uid = NULL WHERE uid = 100""")

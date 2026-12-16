@@ -1396,9 +1396,14 @@ def money_max():
     return {"max_value": v or 0, "max_wage": w or 0}
 
 
+def club_gender(club_uid):
+    return con().execute("SELECT mode(gender) FROM players WHERE club_uid = ?", [club_uid]).fetchone()[0]
+
+
 @app.get("/api/meta")
 def meta():
     return {"columns": sorted(VISIBLE["full"]), "game_date": GAME_DATE, "save": loaded_save(), "positions": list(POS),
+            "managed_gender": club_gender(CLUB["club_uid"]) if CLUB else None,
             "modes": {m: {"lenses": ls, "hidden_columns": sorted(MODE_HIDDEN[m])} for m, ls in MODES.items()},
             "hidden_columns": sorted(MODE_HIDDEN["fair"]),  # legacy: fair-play list
             "roles": ROLE_GROUP, "role_names": {r: n for r, (n, _, _) in ROLES.items()},
@@ -1894,7 +1899,7 @@ def squad_report(formation, mode="full", basis="attributes", pins=None, oop=None
                       "grade": "weak" if need >= 4 else "strong" if need <= 1 else "ok"})
     wages = sorted((s["contract_wage"] or 0 for s in squad), reverse=True)
     xi_wages = sorted((starters[i]["contract_wage"] or 0 for i in starters if starters[i]), reverse=True)
-    gender = con().execute("SELECT mode(gender) FROM players WHERE club_uid = ?", [club["club_uid"]]).fetchone()[0]
+    gender = club_gender(club["club_uid"])
     shape = next((k for k, v in SHAPES.items() if sorted(v.split()) == sorted(formation)), None)
     xi = {starters[i]["uid"]: i for i in starters if starters[i]}
     return {"club_uid": club["club_uid"], "club_name": club["club_name"], "formation": formation, "out_formation": oop, "formation_name": shape, "roles": roles,
@@ -2073,6 +2078,7 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
     search_where, search_args = "", []
     if q.search:
         q.search.mode, q.search.positions, q.search.sort = mode, [], []
+        q.search.gender = q.gender if q.gender in ("Men", "Women") else None
         w, search_args, _ = build(q.search)
         search_where = f"uid IN (SELECT uid FROM {source(mode)} {w})" if w else ""
     wage_ref = max(rep["xi_median_wage"], 1)
@@ -2165,8 +2171,7 @@ def _prepare(q: TargetQuery):
     q.basis = _basis(q.basis, q.mode)
     f = _formation(q.formation)
     rep = squad_report(f, q.mode, q.basis, q.pins, _oop(q.oop), _roles(q.roles, f), q.oroles)
-    if q.gender is None:
-        q.gender = rep["gender"]
+    q.gender = rep["gender"] or q.gender
     if q.age_max is None:
         q.age_max = 31  # resale value and decline: veterans otherwise top every "cheap upgrade" list
     if q.slot_index is not None and not 0 <= q.slot_index < 11:

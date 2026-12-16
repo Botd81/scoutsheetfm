@@ -98,6 +98,7 @@ body.mode-fair { --mode: var(--good); } body.mode-moneyball { --mode: var(--gold
 .wage-hi { color: var(--warn); font-weight: 700; }
 /* ---------- Page visibility ---------- */
 body[data-page="club"] .only-grid, body[data-page="offers"] .only-grid, body[data-page="player"] .only-grid, body:not([data-page="player"]) .only-player,body:not([data-page="scout"]) .only-scout, body:not([data-page="deals"]) .only-deals, body:not([data-page="club"]) .only-club, body:not([data-page="offers"]) .only-offers { display: none !important; }
+body[data-page="club"] #gender { display: none; }
 .crit[hidden] { display: none !important; }
 body.no-deals[data-page="deals"] #grid { display: none; }
 body:not(.no-deals) #dealsMissing { display: none; }
@@ -2033,7 +2034,7 @@ function query(extra = {}, f = F) {
     shortlist: !deals && st.preset === '__shortlist' ? [...shortlist] : null,
     positions: f.positions, age: f.age_min != null && f.age_max != null && f.age_min > f.age_max ? [f.age_max, f.age_min] : [f.age_min, f.age_max],  /* 25-18 = 18-25 */ value_max: f.value_max, wage_max: f.wage_max,
     ca_min: hid('ability_current') ? null : f.ca_min, pa_min: hid('ability_potential') ? null : f.pa_min,
-    hide_hidden_risks: MODE === 'full' && f.risks, gender: gender(), nations: f.nations, home_grown: f.home_grown || null, leagues: (f.leagues || []).filter(lgKnown), mode: MODE, similar_to: f.similar?.uid ?? null,
+    hide_hidden_risks: MODE === 'full' && f.risks, gender: (f.gender ?? gender()) || null, nations: f.nations, home_grown: f.home_grown || null, leagues: (f.leagues || []).filter(lgKnown), mode: MODE, similar_to: f.similar?.uid ?? null,
     ...extra, filters: { ...filters, ...(extra.filters || {}) } };
 }
 const refresh = () => grid && grid.purgeInfiniteCache();
@@ -3447,7 +3448,7 @@ function esCounts() {
 const sec = (k, n, title, sub, body, tools = '') => `<section class="es-sec" data-sec="${k}" aria-labelledby="esh-${k}"><h3 id="esh-${k}" tabindex="-1" data-n="${String(n).padStart(2, '0')}">${title}${sub ? ` <small>${sub}</small>` : ''}${tools ? `<span class="es-tools">${tools}</span>` : ''}</h3>${body}</section>`;
 function renderES() {
   const cols = new Set(META.columns), noAttr = MODE === 'moneyball', full = MODE === 'full';
-  const g = $('#gender [aria-pressed="true"]').dataset.g;
+  const g = gender() || '';
   const nf = (k, ph, al = '') => `<input class="in" data-esf="${k}" type="text" inputmode="decimal" value="${D[k] ?? ''}" placeholder="${ph}"${al ? ` aria-label="${al}"` : ''}>`;
   const mi = (c, ph, al, money) => `<input class="in" ${money ? 'data-esminm' : 'data-esmin'}="${c}" type="${money ? 'text' : 'number'}" ${money ? 'inputmode="decimal"' : 'min="0" step="any"'} value="${D.min[c] ?? ''}" placeholder="${ph}" aria-label="${al}">`;
   const pair = (name, lo, hi) => `<div class="fld"><span>${name}</span><div class="es-pair">${lo}<span>to</span>${hi}</div></div>`;
@@ -3482,7 +3483,7 @@ function renderES() {
       <h4 class="es-sub">Status</h4>
       <div class="es-row es-status">
         <div class="fld">Home-grown <div class="seg">${[['', 'Any'], ['club', 'My club'], ['nation', 'My nation']].map(([v, l]) => `<button type="button" data-eshg="${v}" aria-pressed="${(D.home_grown || '') === v}">${l}</button>`).join('')}</div></div>
-        <div class="fld">Gender <div class="seg">${[['', 'All'], ['Men', 'Men'], ['Women', 'Women']].map(([v, l]) => `<button type="button" data-esg="${v}" aria-pressed="${(D.gender ?? g) === v}">${l}</button>`).join('')}</div></div>
+        ${esFor === 'club' ? '' : `<div class="fld">Gender <div class="seg">${[['', 'All'], ['Men', 'Men'], ['Women', 'Women']].map(([v, l]) => `<button type="button" data-esg="${v}" aria-pressed="${(D.gender ?? g) === v}">${l}</button>`).join('')}</div></div>`}
         <label class="check"><input type="checkbox" data-esb="free_agent" ${D.free_agent ? 'checked' : ''}> Free agents only</label></div>`),
     sec('money', n.money, 'Contract', 'months left, squad status, loans', `<div class="es-fields">
         ${pair('Months left on contract', mi('months_left', 'from', 'Months left at least'), nf('months_max', 'to', 'Months left at most'))}
@@ -3601,7 +3602,7 @@ function openES(target = 'grid') {
   $('#esTitle').textContent = target === 'club' ? 'Edit search - My Club targets' : 'Edit search';
   renderES(); $('#esBody').scrollTop = 0; $('#es').showModal(); esSpy(); }
 function applyES() {
-  if (D.gender != null) setGender(D.gender);
+  if (esFor !== 'club' && D.gender != null) setGender(D.gender);
   delete D.gender;
   if (esFor === 'club') {  // a cap edited here becomes the user's own in the header tile; untouched ones keep their mode (auto follows on)
     CLUB_CAPS.forEach(([k, f], i) => { if (D[f] !== esCap0[i]) CAPS[k] = D[f] == null ? { m: 'none' } : { m: 'custom', v: D[f] }; D[f] = null; });
@@ -3807,7 +3808,7 @@ function clubBody() {
   const a = capVal('age_max'), { filter, responses } = interestState();
   const uidsWith = status => Object.keys(responses).filter(uid => responses[uid] === status).map(Number);
   const confirmed = uidsWith('interested');
-  return { budget: capVal('budget'), wage_max: capVal('wage_max'), age_max: a ?? 99, gender: gender(), formation, oop: OOPF, roles: ROLESEL, oroles: OROLESEL, mode: MODE, slot_index: slotSel,
+  return { budget: capVal('budget'), wage_max: capVal('wage_max'), age_max: a ?? 99, formation, oop: OOPF, roles: ROLESEL, oroles: OROLESEL, mode: MODE, slot_index: slotSel,
     basis: basis(), pins: PINS, ...realismSettings(),
     interest: filter === 'all' ? 'off' : filter === 'promising' ? 'promising' : 'rank',
     confirmed_uids: confirmed, interested_uids: filter === 'confirmed' ? confirmed : null,
@@ -3838,7 +3839,7 @@ function realismBadge(p) {
     : `Player reputation ${(r.player_reputation / 1000).toFixed(1)} / 10; your reference ${(r.reference / 1000).toFixed(1)} / 10.${r.free_agent_allowance ? ' Extra allowance for a free agent.' : ''} Estimate, not confirmed interest.`;
   return `<span class="tag${r.level === 'ambitious' ? ' warn' : ''}" title="${esc(reason)}">${text}</span>`;
 }
-const clubSearchQuery = f => query({ search: '', preset: null, shortlist: null, positions: [], similar_to: null, filters: {} }, f);
+const clubSearchQuery = f => query({ search: '', preset: null, shortlist: null, positions: [], similar_to: null, gender: CLUB?.gender ?? META?.managed_gender ?? null, filters: {} }, f);
 async function loadClub(force) {
   const box = $('#club');
   if (CLUB && !force) { if (!$('.club-head', box)) { renderClub(); loadRecos(); } return; }
@@ -4565,9 +4566,9 @@ function resetAll() {
   if (st.page === 'scout') applyColumns();
   refresh(); renderSummary();
 }
-function setGender(g) {
+function setGender(g, remember = true) {
   $$('#gender button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === g));
-  try { g ? localStorage.setItem('fm26_gender', g) : localStorage.removeItem('fm26_gender'); } catch {}
+  if (remember) { try { localStorage.setItem('fm26_gender', g); } catch {} }
 }
 let uploading = false, EMPTY = false;
 async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, message}) instead of a toast; null = loaded
@@ -4731,7 +4732,9 @@ async function init() {
   const dealCols = LENSES.flatMap(l => [l.deal, l.ffee, l.fwage]);
   const all = ['star', ...new Set([...FIXED.slice(1), ...Object.values(VIEWS).flat(), ...Object.values(OVERVIEW).flat(), ...dealCols, ...LENSES.flatMap(l => l.ctx)])]
     .filter(c => c === 'star' || VIRTUAL.includes(c) || cols.has(c));
-  try { const g = localStorage.getItem('fm26_gender'); if (g === 'Men' || g === 'Women') setGender(g); } catch {}
+  let savedGender = null;
+  try { savedGender = localStorage.getItem('fm26_gender'); } catch {}
+  setGender(['Men', 'Women', ''].includes(savedGender) ? savedGender : (META.managed_gender || ''), false);
   $('#positions').innerHTML = META.positions.map(p => `<button class="chip" data-pos="${p}" aria-pressed="false">${displayPos(p)}</button>`).join('');
 
   ALL_COLS = new Set(all);
