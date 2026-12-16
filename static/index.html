@@ -3178,7 +3178,8 @@ function seasonStrip(p, gk) {
   const apps = n(p.s_starts) + n(p.s_substitute_appearances) || n(p.s_apps);
   const pair = gk ? [it(n(p.s_clean_sheets), 'clean sheets'), it(n(p.s_goals_allowed), 'conceded', p90(p.s_goals_allowed) ? p90(p.s_goals_allowed) + ' per 90' : '')]
     : [it(n(p.s_goals), n(p.s_goals) === 1 ? 'goal' : 'goals', p90(p.s_goals) ? p90(p.s_goals) + ' per 90' : ''), it(n(p.s_assists), n(p.s_assists) === 1 ? 'assist' : 'assists', p90(p.s_assists) ? p90(p.s_assists) + ' per 90' : '')];
-  return `<div class="pp-season" role="group" aria-label="This season"><em>Season</em>${it(apps, apps === 1 ? 'app' : 'apps', `${n(p.s_starts)} starts, ${n(p.s_substitute_appearances)} as a sub`)}${it(m.toLocaleString(LOCALE), 'min')}${pair.join('')}
+  const prev = p.s_season ? `Season ${p.s_season}/${String((p.s_season + 1) % 100).padStart(2, '0')}` : '';
+  return `<div class="pp-season" role="group" aria-label="${prev || 'This season'}"><em${prev ? ` title="${t('The league\'s new season has barely started: the numbers are from his last full season')}"` : ''}>${prev || 'Season'}</em>${it(apps, apps === 1 ? 'app' : 'apps', `${n(p.s_starts)} starts, ${n(p.s_substitute_appearances)} as a sub`)}${it(m.toLocaleString(LOCALE), 'min')}${pair.join('')}
     ${!gk && p90(p.s_goals) ? it(p90(p.s_goals), 'G/90') + it(p90(p.s_assists), 'A/90') : ''}
     <span><b style="color:${p.s_avg_rating ? ratingColor(p.s_avg_rating) : C.muted}">${p.s_avg_rating ? p.s_avg_rating.toFixed(2) : 'n/a'}</b>avg rating</span></div>`;
 }

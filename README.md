@@ -62,7 +62,7 @@ a youngster has no reputation of his own yet, and his club decides.
 
 - **Your weak spots:** ScoutSheet rates every position in your team and shows the weakest first. Click one for the players who would make it better, with what they cost.
 - **Player profile:** where he plays, what he's good at, how he compares with players in his position, and in Moneyball, how well his season stats fit each role. Stats, price, contract and similar players are one tab away.
-- **Bargains:** every player gets a fair price, worked out from similar players (same kind of profile, age, level and contract) in your own save. Then you see who sells for far less than he's worth. In Moneyball, a player needs 900 minutes before he gets one.
+- **Bargains:** every player gets a fair price, worked out from similar players (same kind of profile, age, level and contract) in your own save. Then you see who sells for far less than he's worth. In Moneyball, a player needs 900 minutes before he gets one. While his league's new season has barely started (no player with four league games yet), Moneyball uses his last season with 400+ league minutes instead; the profile names that season.
 - **Your data, anywhere:** export any list, with every column, to a CSV file for Excel, Google Sheets or your own tools.
 - **Offers:** check a bid against the player's fair price before you accept or send it.
 - **Men and women:** every player in the save, with a switch between them.

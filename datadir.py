@@ -1,7 +1,8 @@
 import os, sys
 from pathlib import Path
 
-FILES = ("all_world_players.csv", "club_gender.csv", "club_league.csv", "season_stats.csv", "youth_stats.csv", "staff.csv", "club.json")
+FILES = ("all_world_players.csv", "club_gender.csv", "club_league.csv", "season_stats.csv", "youth_stats.csv", "history_stats.csv", "league_links.csv",
+         "staff.csv", "club.json")
 
 
 def data_dir() -> Path:

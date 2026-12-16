@@ -134,3 +134,48 @@ def test_staff_search_scores_jobs_and_follows_reputation(tmp_path, client):
     assert "ability_current" not in r["rows"][0]  # FM never shows staff CA: Full mode only
     assert client.post("/api/staff", json={**body, "free_only": True}).json()["total"] == 1
     assert client.post("/api/staff", json={**body, "role": "kit_man"}).status_code == 422
+
+
+def write_leagues(path, rows):
+    with (path / "club_league.csv").open("w", newline="") as out:
+        out.write("club_uid,league_id,db_id,competition_id\n" + "".join(f"{c},{lg},{lg},{lg}\n" for c, lg in rows))
+
+
+def test_moneyball_judges_a_league_that_has_barely_started_by_last_season(tmp_path):
+    import app
+    write_players(tmp_path, [{"uid": 1, "club_uid": 100}, {"uid": 2, "club_uid": 200}, {"uid": 3, "club_uid": 200}])
+    write_leagues(tmp_path, [(100, 1), (200, 2)])
+    # league 1 is three games into its new season, league 2 already ten
+    write_stats(tmp_path, "season_stats.csv", [{"player_uid": 1, "club_uid": 100, "team_slot": 0, "starts": 3, "minutes": 270},
+                                               {"player_uid": 2, "club_uid": 200, "team_slot": 0, "starts": 10, "minutes": 900}])
+    columns = fmsave.export.column_names(fmsave.PlayerSeasonHistory)
+    with (tmp_path / "history_stats.csv").open("w", newline="") as out:
+        writer = csv.DictWriter(out, fieldnames=columns)
+        writer.writeheader()
+        for uid, club in ((1, 100), (3, 200)):
+            writer.writerow({**dict.fromkeys(columns, 0), "player_uid": uid, "club_uid": club, "season_year": 2029,
+                             "starts": 30, "minutes": 2700, "goals": 12, "rated_appearances": 30, "average_rating": 7.1})
+    app.load(tmp_path)
+
+    rows = {r[0]: r[1:] for r in app.con().execute("SELECT uid, s_season, s_minutes FROM players").fetchall()}
+
+    assert rows[1] == (2029, 2700)  # league 1 has barely started: his last full season
+    assert rows[2] == (None, 900)  # league 2 is under way: this season, even with history
+    assert rows[3] == (None, None)  # a squad player without games in a running league stays without numbers
+
+
+def test_league_tiers_follow_promotion_and_relegation():
+    from app import league_keys
+
+    rows = [(1, 22, "Germany", "Men", 7000), (2, 23, "Germany", "Men", 5800), (3, 31, "Germany", "Men", 4900),
+            (4, 41, "Germany", "Men", 3900), (5, 42, "Germany", "Men", 3700), (6, 51, "Germany", "Men", 3800),
+            (7, 61, "Germany", "Men", 2000)]  # 6: a fifth tier stronger than one fourth; 7: no club ever moved
+    links = [(1, 2), (2, 3), (3, 4), (3, 5), (4, 6)]
+
+    names = {i: n for i, (k, n) in league_keys(rows, links, {4: "Aue", 5: "Meppen"}).items()}
+
+    assert names[3] == "Germany - Tier 3"
+    assert names[4] == "Germany - Tier 4 (Aue)" and names[5] == "Germany - Tier 4 (Meppen)"
+    assert names[6] == "Germany - Tier 5"
+    assert names[7] == "Germany - Tier 6"  # unlinked and weaker than every linked league: one below
+    assert league_keys(rows)[6][1] == "Germany - Tier 5"  # without movements: strength rank as before

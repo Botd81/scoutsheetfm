@@ -480,6 +480,34 @@ def write_staff(s, path):
                 w.writerow(row(x, None, None, None, None, None, True))
 
 
+def write_history(history, path):
+    """history_stats.csv: each player's league games of his latest season with PERF_MIN minutes, for Moneyball while
+    his league's new season has barely started. Returns {(competition_a, competition_b): clubs that moved between
+    them}, from the league each club played in each season: promotion and relegation link neighbouring tiers."""
+    H = fmsave.PlayerSeasonHistory
+    rows = [r for r in history if r.kind == fmsave.SeasonStatsKind.LEAGUE]
+    mins = collections.Counter()
+    for r in rows:
+        mins[(r.player_uid, r.season_year)] += r.minutes or 0
+    pick = {}
+    for (uid, year), m in mins.items():
+        if m >= PERF_MIN and year > pick.get(uid, -1):
+            pick[uid] = year
+    fmsave.export.write_csv(fmsave.export.flat_rows((r for r in rows if pick.get(r.player_uid) == r.season_year), H),
+                            fmsave.export.column_names(H), path)
+    played = collections.defaultdict(collections.Counter)  # (club, season) -> first-team minutes per competition
+    for r in rows:
+        if r.club_uid is not None and (r.team_slot or 0) == 0 and r.competition_reference not in (None, 65535):
+            played[(r.club_uid, r.season_year)][r.competition_reference] += r.minutes or 0
+    league = {k: c.most_common(1)[0][0] for k, c in played.items()}
+    links = collections.Counter()
+    for (club, year), comp in league.items():
+        nxt = league.get((club, year + 1))
+        if nxt is not None and nxt != comp:
+            links[tuple(sorted((comp, nxt)))] += 1
+    return links
+
+
 def extract(save_path, out_dir, players=True):
     """Write all_world_players.csv (optional), club_gender.csv, club_league.csv, season_stats.csv and youth_stats.csv
     from a save."""
@@ -498,6 +526,7 @@ def extract(save_path, out_dir, players=True):
         # (team_slot 1, 2): the only output a youngster without first-team minutes has.
         youth = (r for r in rows if r.kind == fmsave.SeasonStatsKind.NON_COMPETITIVE and (r.team_slot or 0) >= 1)
         E.write_csv(E.flat_rows(youth, S), E.column_names(S), os.path.join(out_dir, "youth_stats.csv"))
+        links = write_history(s.player_season_history(), os.path.join(out_dir, "history_stats.csv"))
         write_staff(s, os.path.join(out_dir, "staff.csv"))
         _step(.57, .92, "Reading leagues and clubs")
         tables = list(read_calendar_data(s.league_tables))
@@ -547,8 +576,11 @@ def extract(save_path, out_dir, players=True):
     with open(os.path.join(out_dir, "club_gender.csv"), "w", newline="") as f:
         w = csv.writer(f); w.writerow(["club_uid", "gender"]); w.writerows(lab.items())
     with open(os.path.join(out_dir, "club_league.csv"), "w", newline="") as f:
-        w = csv.writer(f); w.writerow(["club_uid", "league_id", "db_id"])
-        w.writerows((c, lg, db.get(league_comp[lg])) for c, lg in leagues.items())
+        w = csv.writer(f); w.writerow(["club_uid", "league_id", "db_id", "competition_id"])
+        w.writerows((c, lg, db.get(league_comp[lg]), league_comp[lg]) for c, lg in leagues.items())
+    with open(os.path.join(out_dir, "league_links.csv"), "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["competition_a", "competition_b", "moves"])
+        w.writerows((a, b, n) for (a, b), n in links.items())
 
 
 GAME_DATE = CLUB = None
@@ -563,10 +595,13 @@ LEAGUE_NAMES = {11: "Premier League", 12: "Championship", 13: "League One", 67: 
                 12015393: "Egyptian Premier League", 1018789: "Persian Gulf Pro League", 5314301: "Ukrainian Premier League", 7880000: "UAE Pro League"}
 
 
-def league_keys(rows):
+def league_keys(rows, links=(), top_club=None):
     """rows: (league_id, db_id, nation, gender, strength). -> {league_id: (key, name)}. The key is stable across saves
     ("db29-Men") when FM's database id names one league; tables sharing it stay one league (Argentine zones) unless they
-    span nations or differ in level by more than 10% (a bad id); those fall back to the table ("t12", this save only)."""
+    span nations or differ in level by more than 10% (a bad id); those fall back to the table ("t12", this save only).
+    links: (league_id, league_id) pairs that clubs were promoted or relegated between. With them a league's tier is its
+    distance from the nation's strongest league, so the regional leagues of one tier share a number; without, the
+    tier is its strength rank. top_club {league_id: name} tells apart unnamed leagues that share a tier."""
     by = {}
     for r in rows:
         by.setdefault((r[1], r[3]), []).append(r)
@@ -579,12 +614,40 @@ def league_keys(rows):
     lv, home = {}, {}  # key -> strength and (nation, gender), to rank tiers inside a nation and gender
     for x in rows:
         k = keyed[x[0]]; lv[k] = max(lv.get(k, 0), x[4] or 0); home[k] = (x[2], x[3])
+    adj = collections.defaultdict(set)
+    for a, b in links:
+        ka, kb = keyed.get(a), keyed.get(b)
+        if ka and kb and ka != kb and home[ka] == home[kb]:
+            adj[ka].add(kb); adj[kb].add(ka)
+    depth = {}
+    for h in set(home.values()):
+        top = max((k for k in lv if home[k] == h), key=lv.get)
+        depth[top], todo = 0, [top]
+        for k in todo:  # breadth first: the shortest chain of promotions
+            for n in adj[k] - depth.keys():
+                depth[n] = depth[k] + 1; todo.append(n)
+
+    def tier(k):
+        group = [k2 for k2 in lv if home[k2] == home[k]]
+        if not any(adj[k2] for k2 in group):  # no movements known: rank by strength
+            return 1 + sum(1 for k2 in group if lv[k2] > lv[k])
+        if k in depth:
+            return depth[k] + 1
+        # no movement reaches it: the tier of the weakest linked league above it, or one below all of them
+        reached = [k2 for k2 in group if k2 in depth]
+        above = [k2 for k2 in reached if lv[k2] >= lv[k]]
+        return max(depth[k2] for k2 in reached) + 2 if len(above) == len(reached) else max((depth[k2] for k2 in above), default=0) + 1
     out = {}
     for x in rows:
         k = keyed[x[0]]
-        tier = 1 + sum(1 for k2, v in lv.items() if v > lv[k] and home[k2] == home[k])
         name = LEAGUE_NAMES.get(x[1]) if x[3] != "Women" and k.startswith("db") else None
-        out[x[0]] = (k, name or f"{x[2] or 'Unknown'} - Tier {tier}{' - Women' if x[3] == 'Women' else ''}")
+        out[x[0]] = (k, name or f"{x[2] or 'Unknown'} - Tier {tier(k)}{' - Women' if x[3] == 'Women' else ''}")
+    if top_club:  # "Germany - Tier 4" five times: name each after its best club
+        keys = collections.defaultdict(set)
+        for i, (k, n) in out.items():
+            keys[n].add(k)
+        best = {out[i][0]: c for i, c in top_club.items() if i in out and c}
+        out = {i: (k, f"{n} ({best[k]})" if len(keys[n]) > 1 and k in best else n) for i, (k, n) in out.items()}
     return out
 # Season totals (OVERALL rows summed over every team the player turned out for this season).
 STAT_SUMS = ["starts", "substitute_appearances", "minutes", "goals", "assists", "expected_goals", "expected_assists",
@@ -666,6 +729,7 @@ NAT_GROUP = {"GK": "GK", "SW": "CB", "DC": "CB", "DL": "FB", "DR": "FB", "WBL": 
 
 MIN_PEERS = 30  # smallest league (per position group) worth ranking players inside
 PERF_MIN = 400  # league minutes this season from which a player gets the performance index and peer percentiles
+EARLY_APPS = 4  # a league whose top player has fewer league games has barely started: Moneyball uses last season
 
 
 def add_stat_score():
@@ -1029,12 +1093,40 @@ def load(d=None):
     lrows = con().execute("""SELECT cl.league_id, any_value(cl.db_id), any_value(r.nat), any_value(cg.gender), avg(r.rep)
         FROM cl JOIN (SELECT club_uid, max(club_reputation) AS rep, any_value(club_nation_id) AS nat FROM raw GROUP BY 1) r USING (club_uid)
         LEFT JOIN cg USING (club_uid) GROUP BY 1""").fetchall()
-    lk = league_keys([(i, db, NATIONS.get(n, (None,))[0], g, rep) for i, db, n, g, rep in lrows])
+    links, top_club = [], None
+    if os.path.exists(j("league_links.csv")) and "competition_id" in {r[0] for r in con().execute("DESCRIBE cl").fetchall()}:
+        links = con().execute(f"""SELECT a.league_id, b.league_id FROM read_csv_auto('{j('league_links.csv')}') m
+            JOIN (SELECT DISTINCT league_id, competition_id FROM cl) a ON a.competition_id = m.competition_a
+            JOIN (SELECT DISTINCT league_id, competition_id FROM cl) b ON b.competition_id = m.competition_b""").fetchall()
+        top_club = dict(con().execute("""SELECT cl.league_id, arg_max(r.club_name, r.rep) FROM cl
+            JOIN (SELECT club_uid, any_value(club_name) AS club_name, max(club_reputation) AS rep FROM raw GROUP BY 1) r
+            USING (club_uid) GROUP BY 1""").fetchall())
+    lk = league_keys([(i, db, NATIONS.get(n, (None,))[0], g, rep) for i, db, n, g, rep in lrows], links, top_club)
     con().execute("CREATE OR REPLACE TEMP TABLE lk (league_id BIGINT, league_key VARCHAR, league VARCHAR)")
     if lk:  # no simulated league, or no league clubs matched the player export
         con().executemany("INSERT INTO lk VALUES (?, ?, ?)", [(i, k, n) for i, (k, n) in lk.items()])
     con().execute("CREATE OR REPLACE TEMP TABLE st AS " + (_stats_sql(j("season_stats.csv")) if has_s
                else "SELECT NULL::BIGINT AS player_uid LIMIT 0"))
+    con().execute("ALTER TABLE st ADD COLUMN s_season INTEGER")  # set when the numbers are from an earlier season
+    if has_s and os.path.exists(j("history_stats.csv")):
+        # A league whose new season has barely started (no player with EARLY_APPS games yet) has nothing to judge
+        # its players by: they keep their latest season with PERF_MIN league minutes, which the profile labels.
+        h = j("history_stats.csv")
+        con().execute(f"""CREATE OR REPLACE TEMP TABLE hs AS SELECT x.*, y.s_season FROM ({_stats_sql(h)}) x
+                          JOIN (SELECT player_uid, max(season_year) AS s_season FROM {_stats_csv(h)} GROUP BY 1) y USING (player_uid)""")
+        con().execute(f"""
+            CREATE OR REPLACE TEMP TABLE early AS
+            SELECT r.uid AS player_uid FROM (SELECT uid, any_value(club_uid) AS club_uid FROM raw GROUP BY 1) r
+            LEFT JOIN cl USING (club_uid) LEFT JOIN st ON st.player_uid = r.uid
+            WHERE cl.league_id IN (SELECT cl.league_id FROM cl LEFT JOIN raw USING (club_uid)
+                                   LEFT JOIN st ON st.player_uid = raw.uid
+                                   GROUP BY 1 HAVING coalesce(max(st.s_apps), 0) < {EARLY_APPS})
+               OR (cl.league_id IS NULL AND coalesce(st.s_minutes, 0) = 0)  -- free agents, unsimulated leagues
+        """)
+        con().execute("""CREATE OR REPLACE TEMP TABLE st AS
+            SELECT * FROM st WHERE player_uid NOT IN (SELECT player_uid FROM early JOIN hs USING (player_uid))
+            UNION ALL BY NAME SELECT hs.* FROM hs JOIN early USING (player_uid)""")
+        con().execute("DROP TABLE hs; DROP TABLE early")
     has_y = has_s and os.path.exists(j("youth_stats.csv"))  # absent in data extracted by older versions
     if has_y:
         con().execute("CREATE OR REPLACE TEMP TABLE yt AS " + _stats_sql(j("youth_stats.csv")))
