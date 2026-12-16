@@ -927,7 +927,7 @@
   "League context": "Ligakontext",
   "League minutes": "Ligaminuten",
   "League n/a": "Liga nicht verfügbar",
-  "League reputation": "Ligaansehen",
+  "League reputation": "Ansehen der Liga",
   "Lebanon": "Libanon",
   "Left": "Links",
   "Left back": "Links hinten",
@@ -2356,5 +2356,9 @@
   "Not in the starting XI": "Nicht in der Startelf",
   "Plays at {a}, score {n}": "Aktuell auf {a}, Wert {n}",
   "Best position: {a}": "Beste Position {a}",
-  "Search…": "Suchen …"
+  "Search…": "Suchen …",
+  "Custom limit": "Eigene Grenze",
+  "Automatic": "Automatisch",
+  "Starter {a}: {b}.": "Startelf: {a} ({b}).",
+  "Click the value to type it or use the slider.": "Klicke zum Eingeben auf den Wert oder nutze den Schieberegler."
 }

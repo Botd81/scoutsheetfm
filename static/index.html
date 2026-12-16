@@ -1801,7 +1801,8 @@ const GRID_DE = {
   firstPage: 'Erste Seite', previousPage: 'Vorherige Seite', nextPage: 'Nächste Seite', lastPage: 'Letzte Seite',
   more: 'Mehr', page: 'Seite', of: 'von', to: 'bis', pageSizeSelectorLabel: 'Zeilen pro Seite:',
   ariaFilterInput: 'Filterwert', ariaFilterFromValue: 'Von', ariaFilterToValue: 'Bis',
-  ariaFilteringOperator: 'Filteroperator', ariaPageSizeSelectorLabel: 'Zeilen pro Seite'
+  ariaFilteringOperator: 'Filteroperator', ariaPageSizeSelectorLabel: 'Zeilen pro Seite',
+  ariaFilterMenuOpen: 'Filtermenü öffnen'
 };
 const height = cm => SET.height === 'cm' ? `${cm} cm` : (i => `${Math.floor(i / 12)}'${i % 12}"`)(Math.round(cm / 2.54));
 const curSym = () => CURRENCIES[CUR][0], wageK = () => CURRENCIES[CUR][1] * PERIODS[PER][1];
@@ -1978,11 +1979,11 @@ const NUM = { filter: 'agNumberColumnFilter', filterParams: { defaultOption: 'gr
 const LESS_FIRST = new Set(['age', 'ability_current', 'ability_potential', 'transfer_value', 'contract_wage']);  // filtered as caps
 const num = (type, filter) => ({ filterType: 'number', type, filter });
 function colDef(c) {
-  const d = { field: c, headerName: label(c), hide: true, width: 76, ...NUM, filterParams: { ...NUM.filterParams, ...(LESS_FIRST.has(c) && { defaultOption: 'lessThan' }) } };
+  const d = { field: c, headerName: t(label(c)), hide: true, width: 76, ...NUM, filterParams: { ...NUM.filterParams, ...(LESS_FIRST.has(c) && { defaultOption: 'lessThan' }) } };
   if (c === 'star') return { colId: 'star', headerName: '', width: 48, pinned: 'left', sortable: false, filter: false, floatingFilter: false, resizable: false,
     cellRenderer: p => p.data ? `<button class="star-btn" data-star="${p.data.uid}" aria-pressed="${shortlist.has(p.data.uid)}" aria-label="Shortlist ${esc(p.data.name)}">★</button>` : '',
     onCellClicked: p => p.data && toggleStar(p.data.uid, p.data.name, p.data.club_uid) };
-  if (c === 'key_attrs' || c === 'key_stats') return { colId: c, headerName: label(c), hide: true, width: c === 'key_attrs' ? 290 : 260, sortable: false, filter: false, floatingFilter: false,
+  if (c === 'key_attrs' || c === 'key_stats') return { colId: c, headerName: t(label(c)), hide: true, width: c === 'key_attrs' ? 290 : 260, sortable: false, filter: false, floatingFilter: false,
     cellRenderer: p => c === 'key_attrs' ? keyAttrs(p.data, st.page === 'deals' ? 5 : 4) : keyStats(p.data) };
   if (['name', 'club_name', 'natural_positions', 'best_role', 'contract_squad_status', 'nationality'].includes(c))
     Object.assign(d, { filter: 'agTextColumnFilter', filterParams: { maxNumConditions: 1 }, width: c === 'name' ? 200 : c === 'club_name' ? 170 : c === 'nationality' ? 140 : c === 'contract_squad_status' ? 220 : 120 });
@@ -3748,15 +3749,15 @@ function capPaint(el) {  // state -> tile, in place (a re-render would drop the 
   const ref = f && st?.[f] ? st[f] : null, txt = v != null ? '≤ ' + fmt(v) : 'Any', age = k === 'age_max', fromClub = CAP[k][4] && esFor === 'club' && v != null && v === esCap0[k === 'es_wage' ? 1 : 0];
   el.className = `cap ${['line', 'es'].filter(c => el.classList.contains(c)).join(' ')} ${age ? 'age ' : ''}${c.m}${v != null ? ' on' : ''}`; el.style.setProperty('--v', i / n);
   // auto without a starter (no slot picked) is a cap waiting for a slot: no limit until then
-  el.querySelector('i').textContent = fromClub ? 'My Club' : c.m === 'custom' ? 'yours' : c.m === 'auto' && !age ? (st ? '= ' + lastName(st.name) : 'auto') : v == null ? 'no limit' : 'default';
+  const caption = fromClub ? t('My Club') : c.m === 'custom' ? t('Custom limit') : c.m === 'auto' && !age ? (st ? '= ' + lastName(st.name) : t('Automatic')) : v == null ? t('no limit') : t('default');
+  el.querySelector('i').textContent = caption;
   // the slot starter's figure, as a notch on the ruler: where "Match" would put the cap
   const rf = el.querySelector('.cap-ref'); rf.hidden = ref == null || c.m === 'auto'; if (ref != null) rf.style.left = `calc(${stopAt(stops, ref) / n} * (100% - 2px))`;
-  el.title = (c.m === 'custom' ? `Your ${name.toLowerCase()}${CAP[k][4] ? '' : ': kept when you switch slots'}. Drag to the far right for no limit`
-    : c.m === 'auto' ? (age ? 'Default: veterans would otherwise top every list' : st ? `Follows ${st.name}, the ${formation[slotSel]} starter (${fmt(ref)}), slot after slot` : 'Follows the starter of the slot you pick: no limit until then')
-    : `No ${name.toLowerCase()} limit${ref != null ? `. ${st.name} (${formation[slotSel]}) is on ${fmt(ref)}: Match caps it there` : ''}. Drag to set one`) + '. Click the number to type it, drag the ruler to slide';
+  const matchHelp = ref != null && c.m !== 'custom' ? ' ' + t('Starter {a}: {b}.', { a: st.name, b: fmt(ref) }) : '';
+  el.title = t(name) + ' · ' + caption + '.' + matchHelp + ' ' + t('Click the value to type it or use the slider.');
   if (o.dataset.v !== txt) { if (o.dataset.v) { o.classList.remove('tick'); void o.offsetWidth; o.classList.add('tick'); } o.textContent = o.dataset.v = txt; }
   if (document.activeElement !== r || r.dataset.n !== String(n)) { r.max = n; r.dataset.n = n; } r.value = i;
-  r.setAttribute('aria-valuetext', v != null ? `${txt} (${el.querySelector('i').textContent})` : 'no limit');
+  r.setAttribute('aria-valuetext', v != null ? `${txt} (${caption})` : t('no limit'));
   // one action per state: a cap (or a waiting auto) -> no limit; no limit -> Match the starter (money, with a slot) or back to 31 (age)
   const clear = v != null || c.m === 'auto' && !age;
   x.hidden = !clear && !age && ref == null;
