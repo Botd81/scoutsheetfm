@@ -58,7 +58,7 @@ def test_player_search_hides_players_out_of_reach(tmp_path, client):
     names = lambda **kw: sorted(r["name"] for r in client.post("/api/players", json={**body, **kw}).json()["rows"])
 
     assert names() == ["Player 1", "Player 2", "Player 3"]  # off by default
-    assert names(realism="realistic") == ["Player 1", "Player 3"]  # limit 4750, a free agent gets 500 more
+    assert names(realism="realistic") == ["Player 1"]  # limit 4750: no extra room for the free agent at 5000
     assert names(realism="realistic", manager_reputation=9000) == ["Player 1", "Player 3"]
     assert names(realism="ambitious", manager_reputation=9000) == ["Player 1", "Player 2", "Player 3"]
     assert client.post("/api/players", json={**body, "realism": "dreamy"}).status_code == 422
@@ -192,3 +192,15 @@ def test_free_agents_get_a_fair_wage(tmp_path):
     wage = app.con().execute("SELECT fair_wage_fair FROM players WHERE uid = 999").fetchone()[0]
 
     assert wage and 300 < wage < 1000  # priced like the employed players of his reputation (wage 450 at 3000)
+
+
+def test_realism_offsets_follow_the_saves_signings(monkeypatch):
+    import numpy as np
+    import app
+
+    gaps = np.arange(-200, 1000, 6.0)  # 200 signings at clubs of reputation 2000, evenly from -200 to +994
+    monkeypatch.setattr(app, "SIGNINGS", np.column_stack([np.full(len(gaps), 2000.0), gaps]))
+    realistic, ambitious = app.signing_offsets(2100)
+    assert abs(realistic - 300) < 5  # 75th percentile - median
+    assert ambitious == 500  # 90th - median is about 480: floored at 500
+    assert app.signing_offsets(5000) == (1000, 2500)  # nobody signed near 5000: the fixed offsets

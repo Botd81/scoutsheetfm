@@ -706,12 +706,11 @@ def test_transfer_realism_context_and_unknown_players(recruitment_squad, client)
     assert {p['uid'] for p in r['rows']} == {100, 102}
 
 
-def test_transfer_realism_free_agent_allowance(recruitment_squad, client):
+def test_transfer_realism_gives_free_agents_no_extra_room(recruitment_squad, client):
     recruitment_squad.con().execute('UPDATE players SET reputation_current = 5000, free_agent = true, club_uid = NULL WHERE uid = 101')
     q = {'slot_index': 10, 'realism': 'realistic'}
     rows = client.post('/api/club/needs', json=q).json()['rows']
-    assert {p['uid'] for p in rows} == {100, 101}
-    assert next(p for p in rows if p['uid'] == 101)['transfer_realism']['free_agent_allowance'] == 500
+    assert {p['uid'] for p in rows} == {100}  # 5000 is above the realistic limit whether he has a club or not
 
 
 @pytest.mark.parametrize('bad', [{'realism': 'guaranteed'}, {'club_reputation': -1}, {'league_reputation': 10001}])

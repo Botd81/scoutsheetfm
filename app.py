@@ -1181,7 +1181,14 @@ def load(d=None):
     if has_y:
         add_youth_score()
     add_deals()
-    global COLS, CLUB, MODE_HIDDEN, VISIBLE
+    global COLS, CLUB, MODE_HIDDEN, VISIBLE, SIGNINGS
+    have = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    SIGNINGS = np.array(con().execute(f"""
+        SELECT club_reputation, reputation_current - club_reputation FROM players
+        WHERE try_cast(club_join_date AS DATE) > DATE '{GAME_DATE}' - INTERVAL 1 YEAR AND age >= 21 AND coalesce(team_slot, 0) = 0
+          AND NOT coalesce(on_loan, false) AND coalesce(contract_kind, '') <> 'youth'
+          AND reputation_current BETWEEN 1 AND 10000 AND club_reputation BETWEEN 1 AND 10000""").fetchall()
+        if {"club_join_date", "on_loan", "team_slot", "contract_kind"} <= have else [], dtype=float).reshape(-1, 2)
     CLUB = saved_club
     COLS = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
     fair = {c for c in COLS if c.startswith(HIDDEN_PREFIXES) or c in HIDDEN_EXACT}
@@ -1310,15 +1317,29 @@ PLAYER_WEIGHTS = {"club": .6, "league": .2, "manager": .2}
 STAFF_WEIGHTS = {"club": .45, "league": .15, "manager": .4}
 
 
-def recruitment_limits(club, league, manager=None, weights=PLAYER_WEIGHTS):
+def recruitment_limits(club, league, manager=None, weights=PLAYER_WEIGHTS, offsets=(1000, 2500)):
     """Initial, tunable heuristic, not FM's transfer-interest calculation (0..10000). Missing values drop out and the
-    remaining weights are rescaled."""
+    remaining weights are rescaled. offsets: how far above the reference the realistic and ambitious limits sit."""
     vals = {k: v for k, v in (("club", club), ("league", league), ("manager", manager)) if v is not None}
     if not vals:
         return None
     reference = sum(weights[k] * v for k, v in vals.items()) / sum(weights[k] for k in vals)
-    return {"reference": round(reference), "realistic": min(10000, round(reference + 1000)),
-            "ambitious": min(10000, round(reference + 2500))}
+    return {"reference": round(reference), "realistic": min(10000, round(reference + offsets[0])),
+            "ambitious": min(10000, round(reference + offsets[1]))}
+
+
+SIGNINGS = np.empty((0, 2))  # (club reputation, player reputation - club reputation) of this save's recent signings
+
+
+def signing_offsets(reference):
+    """(realistic, ambitious) offsets above the reference from the players clubs of that reputation actually signed in
+    the last year: the reference sits about at their median, realistic at their 75th and ambitious at their 90th
+    percentile. Free agents told a 4th-tier club "my ambitions are higher" well inside the old fixed +1000."""
+    near = SIGNINGS[np.abs(SIGNINGS[:, 0] - reference) <= 500, 1]
+    if len(near) < 100:
+        return 1000, 2500
+    q50, q75, q90 = np.percentile(near, [50, 75, 90])
+    return max(200, q75 - q50), max(500, q90 - q50)
 
 
 def player_rep_sql(cols):
@@ -1352,8 +1373,12 @@ class Realism(BaseModel):
         """The manager's values, else the save's for his club and league; None without a club or any value."""
         context = recruitment_context(CLUB["club_uid"]) if CLUB and CLUB.get("club_uid") is not None else {}
         pick = lambda own, key: own if own is not None else context.get(key)
-        return recruitment_limits(pick(self.club_reputation, "club_reputation"),
-                                  pick(self.league_reputation, "league_reputation"), self.manager_reputation, weights)
+        args = (pick(self.club_reputation, "club_reputation"), pick(self.league_reputation, "league_reputation"),
+                self.manager_reputation, weights)
+        lim = recruitment_limits(*args)
+        if lim is None or weights is not PLAYER_WEIGHTS:  # staff: no hiring record in the save, fixed offsets
+            return lim
+        return recruitment_limits(*args, offsets=signing_offsets(lim["reference"]))
 
 
 class Query(Realism):
@@ -1497,7 +1522,7 @@ def build(q: Query):
         if "owner_club_reputation" in COLS:
             rep = (f"CASE WHEN age <= {YOUTH_AGE} AND owner_club_reputation BETWEEN 0 AND 10000 "
                    f"THEN greatest(coalesce({rep}, 0), owner_club_reputation - {YOUTH_STEP_DOWN}) ELSE {rep} END")
-        where.append(f"({rep} IS NULL OR {rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
+        where.append(f"({rep} IS NULL OR {rep} <= ?)")
         args.append(limits[q.realism])
     if q.search.strip():
         where.append("(name ILIKE ? OR club_name ILIKE ?)"); args += [f"%{q.search.strip()}%"] * 2
@@ -2313,9 +2338,11 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
     for wages above the club's structure (a well-paid player rarely takes a pay cut to move)."""
     club, mode = _club(), q.mode
     context = rep["recruitment_context"]
-    limits = recruitment_limits(q.club_reputation if q.club_reputation is not None else context["club_reputation"],
-                                q.league_reputation if q.league_reputation is not None else context["league_reputation"],
-                                q.manager_reputation)
+    args = (q.club_reputation if q.club_reputation is not None else context["club_reputation"],
+            q.league_reputation if q.league_reputation is not None else context["league_reputation"], q.manager_reputation)
+    limits = recruitment_limits(*args)
+    if limits:
+        limits = recruitment_limits(*args, offsets=signing_offsets(limits["reference"]))
     cols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
     player_rep = player_rep_sql(cols)
     search_where, search_args = "", []
@@ -2357,7 +2384,7 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
             args.append(q.declined_uids)
         if q.realism != "off" and limits:
             # Unknown player reputations remain visible and are labelled, never treated as zero.
-            where.append(f"({player_rep} IS NULL OR {player_rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
+            where.append(f"({player_rep} IS NULL OR {player_rep} <= ?)")
             args.append(limits[q.realism])
         for cond, val in ((f"{TRANSFER_FEE} <= ?", q.budget), ("coalesce(contract_wage, 0) <= ?", q.wage_max),
                           ("age <= ?", q.age_max)):
@@ -2385,11 +2412,10 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
             if q.interest != "off":
                 row["interest_reasons"] = [reason for reason in row["interest_reasons"] if reason]
             if q.realism != "off":
-                allowance = 500 if row["free_agent"] else 0
                 pr = row["target_reputation"]
-                level = "unknown" if limits is None or pr is None else "realistic" if pr <= limits["realistic"] + allowance else "ambitious"
+                level = "unknown" if limits is None or pr is None else "realistic" if pr <= limits["realistic"] else "ambitious"
                 row["transfer_realism"] = {"level": level, "player_reputation": pr,
-                    "reference": limits["reference"] if limits else None, "free_agent_allowance": allowance}
+                    "reference": limits["reference"] if limits else None}
             row.pop("target_reputation")
             up = round(row["fit"] - sf, 1)
             deal, wage = row.get("deal_score"), row.get("contract_wage") or 0

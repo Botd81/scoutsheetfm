@@ -3902,7 +3902,7 @@ function realismBadge(p) {
   const r = p.transfer_realism; if (!r) return '';
   const text = { realistic: 'Within reputation range', ambitious: 'Above realistic reputation range', unknown: 'Reputation comparison unavailable' }[r.level];
   const reason = r.level === 'unknown' ? 'Missing player or club context: this player has not been excluded.'
-    : `Player reputation ${(r.player_reputation / 1000).toFixed(1)} / 10; your reference ${(r.reference / 1000).toFixed(1)} / 10.${r.free_agent_allowance ? ' Extra allowance for a free agent.' : ''} Estimate, not confirmed interest.`;
+    : `Player reputation ${(r.player_reputation / 1000).toFixed(1)} / 10; your reference ${(r.reference / 1000).toFixed(1)} / 10. Estimate, not confirmed interest.`;
   return `<span class="tag${r.level === 'ambitious' ? ' warn' : ''}" title="${esc(reason)}">${text}</span>`;
 }
 const clubSearchQuery = f => query({ search: '', preset: null, shortlist: null, positions: [], similar_to: null, gender: CLUB?.gender ?? META?.managed_gender ?? null, filters: {} }, f);

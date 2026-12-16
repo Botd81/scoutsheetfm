@@ -39,8 +39,12 @@ This is a configurable heuristic, not FM's player-interest calculation. The
 reference is 75% club and 25% league reputation; with only one available value it
 uses that value. Your own reputation as a manager is not in the save: enter it
 (0–10) and the player reference becomes 60% club, 20% league, 20% manager.
-Realistic permits player reputation up to reference +1.0, Ambitious up to +2.5.
-Free agents get another +0.5. Current player reputation is used first, with
+How far above the reference a player may sit comes from your save: the reference
+is about the median of what clubs of that reputation signed over the last year,
+Realistic allows up to their 75th percentile and Ambitious up to their 90th (with
+too few signings to measure, +1.0 and +2.5). Free agents get no extra room: they
+turn small clubs down for higher ambitions like everyone else. Staff keep the
+fixed +1.0 and +2.5, as the save holds no hiring record. Current player reputation is used first, with
 world/home reputation as fallbacks. Missing player or reference values leave
 candidates visible with an Unknown label. Existing budget, wage, age, search
 criteria, and sporting rankings still apply. On My Club the player's current club
