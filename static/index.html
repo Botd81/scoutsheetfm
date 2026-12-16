@@ -1450,7 +1450,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   .pal-item .d { white-space: normal; }
 }
 @media (max-width: 1180px) {
-  .offers { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
+  .offers { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; overflow-y: auto; }
   .offers > section { overflow: visible; }
   .offers > section:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
 }
