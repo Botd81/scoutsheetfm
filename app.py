@@ -1184,6 +1184,9 @@ class Query(BaseModel):
 OPS = {"equals": "=", "notEqual": "<>", "greaterThan": ">", "lessThan": "<",
        "greaterThanOrEqual": ">=", "lessThanOrEqual": "<="}
 
+# The save leaves a free agent's transfer value empty, but his transfer fee is zero.
+TRANSFER_FEE = "(CASE WHEN free_agent THEN 0 ELSE transfer_value END)"
+
 
 def _col(c, mode="full"):
     if c not in VISIBLE[mode]:
@@ -1207,6 +1210,8 @@ def build(q: Query):
     where, args = [], []
     for col, f in q.filters.items():
         c, t, ft = _col(col, mode), f.get("type"), f.get("filterType")
+        if col == "transfer_value" and (ft == "number" or t in ("blank", "notBlank")):
+            c = TRANSFER_FEE
         if t == "blank":
             where.append(f"{c} IS NULL"); continue
         if t == "notBlank":
@@ -1238,7 +1243,7 @@ def build(q: Query):
     full = mode == "full"
     for cond, val in (("age >= ?", q.age[0] if q.age else None), ("age <= ?", q.age[1] if len(q.age) > 1 else None),
                       ("ability_current >= ?", q.ca_min if full else None), ("ability_potential >= ?", q.pa_min if full else None),
-                      ("transfer_value <= ?", q.value_max), ("contract_wage <= ?", q.wage_max)):
+                      (f"{TRANSFER_FEE} <= ?", q.value_max), ("contract_wage <= ?", q.wage_max)):
         if val is not None:
             where.append(cond); args.append(val)
     if q.shortlist is not None:
@@ -2105,7 +2110,7 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
             # Unknown player reputations remain visible and are labelled, never treated as zero.
             where.append(f"({player_rep} IS NULL OR {player_rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
             args.append(limits[q.realism])
-        for cond, val in (("transfer_value <= ?", q.budget), ("coalesce(contract_wage, 0) <= ?", q.wage_max),
+        for cond, val in ((f"{TRANSFER_FEE} <= ?", q.budget), ("coalesce(contract_wage, 0) <= ?", q.wage_max),
                           ("age <= ?", q.age_max)):
             if val is not None:
                 where.append(cond); args.append(val)

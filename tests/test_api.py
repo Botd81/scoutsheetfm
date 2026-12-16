@@ -286,6 +286,25 @@ def test_club_targets_have_no_hidden_budget_or_wage_cap(squad, client):
     assert d["slots"][0]["starter"]["value"] == 1000000  # what the slot's budget follows in the UI
 
 
+def test_zero_transfer_budget_includes_free_agents(squad, client):
+    squad.con().execute("""UPDATE players SET transfer_value = NULL WHERE uid IN (100, 101);
+        UPDATE players SET free_agent = true, club_uid = NULL WHERE uid = 100""")
+    for query in (
+        {"value_max": 0},
+        {"filters": {"transfer_value": {"filterType": "number", "type": "equals", "filter": 0}}},
+    ):
+        response = client.post("/api/players", json=query)
+        assert response.status_code == 200, response.text
+        assert [p["uid"] for p in response.json()["rows"]] == [100]
+
+    response = client.post("/api/club/needs", json={"slot_index": 10, "budget": 0})
+    assert response.status_code == 200, response.text
+    assert [p["uid"] for p in response.json()["rows"]] == [100]
+    response = client.post("/api/club/needs", json={"slot_index": 10, "budget": 0, "wage_max": 999})
+    assert response.status_code == 200, response.text
+    assert response.json()["rows"] == []
+
+
 def test_club_targets_follow_basis_and_edit_search(squad, client):
     q = {"slot_index": 10, "budget": None, "age_max": 40}
     uids = lambda **extra: [r["uid"] for r in client.post("/api/club/needs", json={**q, **extra}).json()["rows"]]
