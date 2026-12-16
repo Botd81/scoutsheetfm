@@ -114,6 +114,14 @@ def native_window(url, ready) -> bool:
         w = webview.create_window("ScoutSheet", html=SPLASH, width=width, height=height,
                                   min_size=(min(1000, width), min(680, height)),
                                   background_color="#0b0f13", text_select=True)  # pywebview blocks selection by default
+        if sys.platform == "darwin":
+            # Quit (Cmd+Q, Dock, shutdown) runs AppKit's terminate:, which calls C exit() under the running
+            # interpreter: DuckDB's static connection then dies without a Python thread state and segfaults. Close
+            # the window instead, so webview.start returns and Python shuts down itself. The red button lands here too.
+            def closing():
+                w.destroy()
+                return False
+            w.events.closing += closing
         # Not private: shortlist and saved searches live in localStorage, kept next to the data.
         def shown():
             print("native window", flush=True)  # the smoke test waits for this line
