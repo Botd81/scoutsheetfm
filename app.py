@@ -950,7 +950,8 @@ CONTEXT = ["age", "age * age AS age2",
            "greatest(age - 29, 0) AS age_late", "greatest(age - 29, 0) * greatest(age - 29, 0) AS age_late2",
            "greatest(age - 29, 0) * coalesce(reputation_current, 0) / 1000.0 AS age_late_rep", "ln(coalesce(owner_club_reputation, 0) + 1) AS crep", "coalesce(reputation_current, 0) / 1000.0 AS prep",
            "least(greatest(coalesce(months_left, 0), 0), 72) / 12.0 AS yrs", "coalesce(s_minutes, 0) / 1000.0 AS mins"] + [
-           f"(contract_squad_status = '{s}')::INT AS st_{s}" for s in
+           # a free agent has no squad status: all flags 0, not NULL (NULL kept him out of every price model)
+           f"coalesce(contract_squad_status = '{s}', false)::INT AS st_{s}" for s in
            ("star_player", "important_player", "regular_starter", "squad_player", "fringe_player", "youngster", "breakthrough_prospect")]
 # The player's personal reputation is visible market context in every mode, Moneyball included: the performance index
 # judges numbers only, but a price without reputation reads a weak player at a big club off his stronger team-mates

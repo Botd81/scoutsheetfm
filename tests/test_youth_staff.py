@@ -179,3 +179,16 @@ def test_league_tiers_follow_promotion_and_relegation():
     assert names[6] == "Germany - Tier 5"
     assert names[7] == "Germany - Tier 6"  # unlinked and weaker than every linked league: one below
     assert league_keys(rows)[6][1] == "Germany - Tier 5"  # without movements: strength rank as before
+
+
+def test_free_agents_get_a_fair_wage(tmp_path):
+    import app
+    employed = [{"uid": i, "reputation_current": 1000 + 20 * i, "contract_wage": 100 + 5 * i, "transfer_value": 10000 + 500 * i}
+                for i in range(1, 260)]
+    write_players(tmp_path, employed + [{"uid": 999, "reputation_current": 3000, "club_uid": None, "team_id": None,
+                                         "contract_wage": None, "contract_squad_status": None}])
+    app.load(tmp_path)
+
+    wage = app.con().execute("SELECT fair_wage_fair FROM players WHERE uid = 999").fetchone()[0]
+
+    assert wage and 300 < wage < 1000  # priced like the employed players of his reputation (wage 450 at 3000)
