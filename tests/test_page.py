@@ -125,3 +125,56 @@ def test_german_header_actions_fit_after_zoom(server):
                 load_top = page.locator('#loadBtn').bounding_box()['y']
                 assert abs(page.locator('.nav').bounding_box()['y'] - load_top) < 16
         browser.close()
+
+
+def test_german_club_positions_and_filters_fit_at_window_sizes(server):
+    import telemetry
+    telemetry.set_consent(False)
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch(channel='chrome')
+        page = browser.new_page(viewport={'width': 1512, 'height': 850}, reduced_motion='reduce')
+        page.goto(server)
+        page.locator('#load[open] [data-load-close]').first.click()
+        page.evaluate("""() => {
+            MODE = 'fair';
+            formation = 'GK DR DC DC DL DM MC MR AML AMR ST'.split(' ');
+            META = {role_pos: {attacking_midfielder: ['mc']}, oop_roles: {}};
+            CLUB = {
+                club_uid: 1, club_name: 'Dresdner SC', shapes: {}, squad: [],
+                role_names: {attacking_midfielder: 'Attacking Midfielder'},
+                slots: formation.map((pos, i) => ({
+                    slot_index: i, pos, need: 0,
+                    starter: {uid: i + 1, name: 'Alexander Von der Niederlausitz', fit: i === 6 ? 55 : 50, role: 'attacking_midfielder'}
+                })),
+                tactics: [{name: '4.3.3 Test', style: 'Custom 커스텀 커스텀', in_possession: formation}],
+            };
+            ROLESEL = []; OROLESEL = []; OOPF = null; slotSel = 6;
+            document.body.dataset.page = 'club';
+            renderClub();
+        }""")
+        role = page.locator('#pitch [data-slot="6"] .bk')
+        assert role.inner_text() == 'Off. Mittelfeld'
+        assert role.get_attribute('title') == 'Offensiver Mittelfeldspieler'
+        assert page.locator('#club .tac b').inner_text() == '4.3.3 Test'
+        assert page.locator('#club .tac span').inner_text() == 'Individuell'
+        assert page.locator('.d-head .tag').inner_text() == 'Eignung 55'
+        toggle = page.locator('#club [data-filters]')
+        toggle.click()
+        assert toggle.get_attribute('aria-expanded') == 'true'
+        panel = page.get_by_role('region', name='Transferziele filtern')
+        assert panel.get_by_label('Wechselbereitschaft').is_visible()
+        for width in (1800, 1440, 1024, 740, 390):
+            page.set_viewport_size({'width': width, 'height': 850})
+            assert page.locator('#pitch .slot').evaluate_all("""slots => {
+                const pitch = document.querySelector('#pitch').getBoundingClientRect();
+                return slots.every(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.left >= pitch.left - 1 && r.right <= pitch.right + 1;
+                });
+            }"""), width
+            assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), width
+            assert page.locator('#slotCard').evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), width
+        page.keyboard.press('Escape')
+        assert panel.is_hidden()
+        assert toggle.evaluate('el => el === document.activeElement')
+        browser.close()

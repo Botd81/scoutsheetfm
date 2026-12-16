@@ -293,17 +293,19 @@ details[open] summary::before { content: "−"; }
 .pp { flex: 1; min-height: 0; overflow: hidden; }
 /* The profile is laid out for 1512 x 827 with no page scroll; other desktop screens scale that layout to fit (--ppz, set by fitZoom). */
 .pp-in { zoom: var(--ppz, 1); height: 100%; max-width: 1840px; margin: 0 auto; padding: 0 16px 12px; display: flex; flex-direction: column; }
-.pp-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 9px 0 8px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 color-mix(in srgb, var(--mode) 30%, transparent); }
-.pp-id { flex: 1; min-width: 0; }
+.pp-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 0 8px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 color-mix(in srgb, var(--mode) 30%, transparent); }
+.pp-id { flex: 1 1 240px; min-width: 0; }
 .pp-id h1 { margin: 0; font: 700 28px/1 var(--f-display); letter-spacing: .01em; text-transform: uppercase; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-id p { margin: 4px 0 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pp-nm { display: flex; align-items: center; gap: 10px; min-width: 0; } .pp-nm h1 { min-width: 0; }
+.pp-nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.pp-nm h1 { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .pp-id .pp-pos { flex: none; white-space: nowrap; } .pp-id .pp-pos .muted { font-size: 12px; margin: 0 5px 0 2px; } .pp-nm .pos { font-size: 13px; line-height: 22px; padding: 0 7px; }
 .feet { display: inline-flex; gap: 10px; margin-left: 10px; vertical-align: middle; } .feet > span { display: inline-flex; align-items: center; gap: 5px; }
 .feet > span { color: var(--text2); font-size: 13px; } .fstars { font: normal 13px/1 var(--f-body); letter-spacing: 0; color: var(--gold); } .fstars i { font-style: normal; color: var(--line2); }
 .feet small { font-size: 12px; color: var(--text2); }
-.pp-tabrow { flex: none; display: flex; align-items: flex-end; gap: 16px; margin-top: 8px; border-bottom: 1px solid var(--line); }
-.pp-tabs { flex: none; display: flex; gap: 4px; }
+.pp-tabrow { flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; margin-top: 8px; border-bottom: 1px solid var(--line); }
+.pp-tabs { flex: none; display: flex; gap: 4px; max-width: 100%; overflow-x: auto; }
+.pp-tabs button { flex: none; }
 .pp-tabrow .pp-tabs { border-bottom: 0; margin: 0 0 -1px; }
 .pp-season { margin-left: auto; display: flex; align-items: baseline; gap: 14px; padding-bottom: 7px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .pp-season em { font: 700 11px var(--f-display); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
@@ -346,7 +348,7 @@ details[open] summary::before { content: "−"; }
 .pg-contract .tl-lg { font-size: 13px; } .pg-contract .tl-lg b { font-size: 16px; } .pg-contract .tl-tr em { font-size: 12.5px; } .pg-contract .note { font-size: 13px; }
 .svg-tip { position: fixed; z-index: 100; pointer-events: none; padding: 4px 9px; border-radius: var(--r-sm); border: 1px solid var(--line2); background: var(--raise); color: var(--text); font: 600 12px var(--f-body); white-space: nowrap; box-shadow: var(--shadow); }
 .hm-c { position: relative; } .hm-c[data-n]:hover::after { content: attr(data-n); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 20; padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--line2); background: var(--raise); color: var(--text); font: 600 12px var(--f-body); white-space: nowrap; pointer-events: none; }
-.pp-kpis { display: flex; gap: 6px; flex: none; }
+.pp-kpis { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto; min-width: 0; }
 .kpi { display: grid; min-width: 88px; max-width: 150px; padding: 4px 10px 5px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .kpi > span { font: 600 10px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .kpi b { font: 700 18px/1.15 var(--f-mono); white-space: nowrap; }
@@ -355,7 +357,7 @@ details[open] summary::before { content: "−"; }
 .pp-head .kpi.vt small { display: none; }  /* the verdict line stays in the tile's hover text and edge colour */
 .pp-head .kpi.vt { min-width: 0; max-width: 128px; padding: 3px 8px 4px; } .pp-head .kpi.vt b { font-size: 16px; } .pp-head .kpi.vt > span { font-size: 9.5px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi small.na::first-letter { text-transform: none; } .kpi b .kw { font: 700 13px/21px var(--f-body); color: var(--text); text-transform: none; letter-spacing: 0; }  /* a word in place of a number */
-.pp-act { display: flex; gap: 8px; align-items: center; flex: none; }
+.pp-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; max-width: 100%; }
 .pp-body { flex: 1; min-height: 0; display: grid; gap: 10px; margin-top: 10px; }
 /* left column: Role fit over its own Similar players panel */
 .pg-over.m-full, .pg-over.m-fair { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(300px, 380px); grid-template-rows: minmax(0, 1fr) minmax(0, .55fr) auto; grid-template-areas: "role attr sg" "role canvas radar" "dsnap canvas radar"; }
@@ -388,7 +390,7 @@ details[open] summary::before { content: "−"; }
 .pp-card[data-pp="canvas"] { background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 140%27 preserveAspectRatio=%27none%27 fill=%27none%27 stroke=%27rgba(255,255,255,0.10)%27 stroke-width=%270.4%27%3E%3Crect x=%274%27 y=%273%27 width=%2792%27 height=%27134%27/%3E%3Cpath d=%27M4 70h92%27/%3E%3Ccircle cx=%2750%27 cy=%2770%27 r=%2711%27/%3E%3Crect x=%2727%27 y=%273%27 width=%2746%27 height=%2720%27/%3E%3Crect x=%2727%27 y=%27117%27 width=%2746%27 height=%2720%27/%3E%3C/svg%3E") center / 100% 100% no-repeat, repeating-linear-gradient(180deg, var(--pitch) 0 9.09%, var(--pitch2) 9.09% 18.18%); border-color: #1d3d2a; }
 .pp-card[data-pp="canvas"] .phz { background: color-mix(in srgb, var(--panel) 88%, transparent); border-color: var(--line); }
 .pp-card { position: relative; min-width: 0; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
-.pp-card h3 { flex: none; margin: 0 0 8px; font: 700 13px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.pp-card h3 { flex: none; margin: 0 0 8px; font: 700 13px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
 .pp-card h3 .ico { color: var(--mode); }
 .pp-card h3 small { font: 400 12px/1.25 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--faint); margin-left: auto; text-align: right; min-width: 0; }  /* wraps rather than cut with … */
 .pp-card h4 { margin: 10px 0 5px; font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
@@ -656,7 +658,6 @@ table.reg td { padding: 4px 6px; border-bottom: 1px solid var(--line); color: va
 .pill i { position: absolute; bottom: 1px; width: 1px; height: 4px; margin-left: -.5px; background: currentColor; opacity: .7; }
 .swarm { width: 100%; height: auto; flex: 0 1 auto; min-height: 0; }
 .swarm .lb { font: 600 12.5px var(--f-body); fill: var(--text2); } .swarm .vl { font: 700 13px var(--f-mono); fill: var(--text); } .swarm .pc { font: 700 12px var(--f-mono); }
-/* Short or narrow screens: tighter; below 700px tall (or narrow) section titles become icons (the words stay for screen readers) */
 /* Compact profile when its zoomed height is short (classes set by fitZoom; :where keeps the specificity of a media query). */
 :where(.pp-short) {
   .pp-id h1 { font-size: 24px; } .pp-head { padding: 7px 0 6px; } .pp-body { margin-top: 8px; gap: 8px; }
@@ -667,7 +668,7 @@ table.reg td { padding: 4px 6px; border-bottom: 1px solid var(--line); color: va
 }
 :where(.pp-vshort) { .pp-card .hm-c { padding: 1px 6px; } .pp-card .hm h4 { margin-bottom: 2px; } .pp-card .hm-g { gap: 2px; } .cnv-lg { display: none; } }
 :where(.pp-vshort) {
-  .h3l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pp-card h3 { font-size: 12px; margin-bottom: 5px; }
   .pp-card h3 .ico { width: 18px; height: 18px; }
   .kpi small { display: none; }
 }
@@ -790,11 +791,13 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .toast.bad { border-left-color: var(--bad); } .toast.good { border-left-color: var(--good); }
 
 /* ---------- My Club ---------- */
-.club { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.club { flex: 1; min-height: 0; display: flex; flex-direction: column; container: club / inline-size; }
 .club-head { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--bg2); flex-wrap: wrap; }
 .club-head h1 { margin: 0; font: 700 28px/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
 .club-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .club-head .ctrls { margin-left: auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.club-head > *, .club-head .ctrls > * { min-width: 0; max-width: 100%; }
+.club-head .sub { overflow-wrap: anywhere; }
 /* My Club caps (budget, wage, age): Edit search's slider tiles shrunk to the header row. Fill = the cap, hatch = priced out,
    dashed = auto (follows the slot's starter, or the default), solid = the user's own cap. The whole tile is the range. */
 .caps { display: flex; gap: 6px; }
@@ -841,7 +844,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .cap-ref::before { content: ''; position: absolute; left: -4px; top: -3px; border: 3px solid transparent; border-top-color: var(--text2); }  /* the starter's figure: a notch on the ruler */
 /* My Club: tactic cards, split fit rings (left arc in possession, right arc out), weakest slots, slot detail */
 .club-head .tfit { margin-left: 8px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: var(--r-pill); background: var(--raise); color: var(--text2); white-space: nowrap; }
-.tac { position: relative; display: grid; text-align: left; gap: 2px; padding: 8px 12px; min-width: 150px; max-width: 220px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.tac { position: relative; display: grid; flex: 0 1 220px; grid-template-columns: minmax(0, 1fr); text-align: left; gap: 2px; padding: 8px 12px; min-width: 150px; max-width: 220px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
 .tac.wide { min-width: 240px; max-width: 320px; }
 .tac b { font: 700 14px var(--f-display); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tac span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -850,7 +853,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .tac-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
 .tac .tac-ch { color: var(--warn); }
 /* My Club roles: chips in the slot card, the targets band, the role under each pitch name and weakest slot */
-.rolesel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: end; }
+.rolesel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 12px; align-items: end; }
 .rolesel label { display: grid; gap: 4px; min-width: 0; } .rolesel select { width: 100%; }
 .rolesel .link { grid-column: 1 / -1; justify-self: start; font-size: 12px; }
 .rolebox { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); }
@@ -863,7 +866,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .rchip:disabled { opacity: .5; cursor: default; }
 .slot .bk.rl { color: rgba(255,255,255,.85); font-weight: 600; } .slot .bk.rl.best, .wk .wr.best { opacity: .6; font-weight: 400; }
 .rdot { display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-radius: 50%; background: var(--warn); vertical-align: middle; }
-.wk .wr { font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk .wr { font-size: 12px; color: var(--text2); overflow-wrap: anywhere; }
 .col-title .phase { margin-left: auto; text-transform: none; letter-spacing: 0; }
 .col-title .phase button { font-size: 12px; }
 .sub-l { font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: auto; font-size: 12px; }
@@ -882,27 +885,30 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .ring-key .gk { display: inline-flex; align-items: center; gap: 6px; } .ring-key .ghost { position: static; transform: none; width: 11px; height: 11px; }
 .fbar { position: relative; display: block; height: 5px; border-radius: 3px; background: #1a242d; padding: 0; border: 0; }
 .fbar > i { display: block; height: 100%; border-radius: 3px; } .fbar > u { position: absolute; top: -3px; width: 2px; height: 11px; background: var(--text); border-radius: 1px; }
-.io { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; } .io b { font: 600 10px var(--f-mono); color: var(--faint); letter-spacing: .06em; }
+.io { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 6px; } .io b { font: 600 10px var(--f-mono); color: var(--faint); letter-spacing: .06em; }
 .wk { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: start; width: 100%; text-align: left; padding: 10px; border-radius: 8px; margin-bottom: 6px; }
 .wk:hover { background: var(--raise); } .wk[aria-pressed="true"] { background: var(--accent-soft); }
 .wk .p { font: 700 13px var(--f-display); letter-spacing: .05em; color: var(--muted); padding-top: 1px; }
 .wk .w { display: grid; gap: 5px; min-width: 0; } .wk .w > b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk .f { font-weight: 700; font-size: 15px; }
-.detail { display: flex; flex-direction: column; gap: 12px; }
+.detail { display: flex; flex-direction: column; gap: 12px; container: slot-detail / inline-size; }
 .detail .kick, .d-phases .kick { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
-.d-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.d-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 12px; }
+.d-head > div { min-width: 0; overflow-wrap: anywhere; }
 .d-head h2 { margin: 2px 0 0; font: 700 24px/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
 .d-head .tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: var(--r-pill); background: var(--raise); color: var(--text2); white-space: nowrap; }
 .d-head .tag.warn { background: var(--warn-soft); color: var(--warn); } .d-head .tag.good { background: var(--good-soft); color: var(--good); }
 .d-phases { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .d-phases > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); }
 .d-phases b { font-size: 14px; } .d-phases span:last-child { font-size: 12px; color: var(--muted); }
-.d-attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; }
+.d-attrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 16px; flex: 0 0 auto; }
 .ap h3 { display: flex; justify-content: space-between; margin: 0 0 6px; font: 700 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
 .ap h3 span { font: 500 12px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.ar { display: grid; grid-template-columns: 96px 1fr 22px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 5px; }
+.ar { display: grid; grid-template-columns: minmax(0, 112px) minmax(26px, 1fr) 22px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 5px; }
+.ar > span { overflow-wrap: anywhere; }
 .ar.pref span, .ar.pref b { color: var(--muted); } .ar b { text-align: right; }
-.d-lists { display: grid; grid-template-columns: 1fr; min-height: 0; flex: 1; }
+.d-lists { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 200px; flex: 1; }
+.d-lists:has(.filt-pop:not([hidden])) { flex: 1 0 auto; }
 .left-alts { margin-top: 14px; } .left-alts .alts { overflow: visible; }
 .d-lists > div { display: flex; flex-direction: column; min-height: 0; position: relative; }
 .d-lists .col-title { margin-bottom: 4px; }
@@ -918,7 +924,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .target-signals[data-rank="2"], .target-signals[data-rank="3"] { border-left: 2px solid var(--good); padding-left: 6px; }
 #recos .tgt { padding: 6px 4px; row-gap: 4px; }
 .tgt .fc small { font-size: 10px; font-weight: 600; color: var(--good); margin-top: 2px; } .tgt .fc small.neg { color: var(--bad); }
-.tgt .pls { display: flex; gap: 4px; align-items: center; min-width: 0; margin-top: 2px; }
+.tgt .pls { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; margin-top: 2px; }
 .pl { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--raise); color: var(--text2); gap: 5px; flex: none; }
 .pl.pos { font-family: var(--f-mono); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .pl.pos2 { font-family: var(--f-mono); background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
@@ -927,10 +933,11 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .pl.fam { color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .pl .d { display: inline-flex; gap: 2px; } .pl .d i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .25; } .pl .d i.on { opacity: 1; }
 .tgt .pw .fee { justify-self: end; margin-bottom: 2px; }
-.tgt .pw { display: grid; text-align: right; font: 600 12px var(--f-mono); color: var(--text2); } .tgt .pw span { color: var(--muted); font-weight: 400; }
+.tgt .pw { display: grid; max-width: 148px; text-align: right; font: 600 12px var(--f-mono); color: var(--text2); } .tgt .pw span { color: var(--muted); font-weight: 400; }
+.tgt .pw .tag { white-space: normal; overflow-wrap: anywhere; }
 #recos .tgt .ios { display: none; } #recos .tgt:hover .ios, #recos .tgt:focus-within .ios { display: grid; }  /* IN / OUT bars on hover or focus only: more rows fit */
 .alt .grip { color: var(--faint); cursor: grab; } .alt[draggable=true] { cursor: grab; }
-.alt .who, .tgt .who { display: grid; min-width: 0; } .alt .who b, .tgt .who b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt .who, .tgt .who { display: grid; min-width: 0; } .alt .who b, .tgt .who b { font-size: 14px; overflow-wrap: anywhere; }
 .alt .who span, .tgt .who span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alt .f, .tgt .f { font-weight: 700; font-size: 15px; text-align: right; } .alt .f small, .tgt .f small { display: block; font-size: 11px; color: var(--good); } .alt .f small.neg, .tgt .f small.neg { color: var(--bad); }
 .alt .start { height: 30px; padding: 0 10px; font-size: 12px; }
@@ -938,23 +945,24 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .alt .ios { padding-left: 18px; }
 .t-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
 .t-head .col-title { margin: 0 auto 0 0; }
-.capchip { display: inline-flex; align-items: center; gap: 4px; font: 600 11px var(--f-mono); padding: 2px 4px 2px 8px; border-radius: 6px; background: var(--raise); color: var(--text2); text-transform: uppercase; }
+.capchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow-wrap: anywhere; font: 600 11px var(--f-mono); padding: 2px 4px 2px 8px; border-radius: 6px; background: var(--raise); color: var(--text2); text-transform: uppercase; }
 .capchip button { width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 14px; line-height: 1; } .capchip button:hover { background: var(--hover); color: var(--text); }
 .btn.filt { height: 32px; } .btn.filt[aria-expanded=true] { border-color: var(--accent); }
-.filt-pop { position: absolute; top: 40px; right: 0; z-index: 20; width: min(340px, 90vw); display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow); }
+.filt-pop { align-self: flex-end; width: min(100%, 410px); margin-block: 8px; display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); }
 .filt-pop[hidden] { display: none; } .filt-pop .caps { flex-direction: column; } .filt-pop .cap { width: 100%; max-width: none; } .filt-pop .col-title { margin: 0; }
-.fp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.fp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 13px; }
+.fp-row select { max-width: 100%; min-width: 0; }
 .realism-controls { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .realism-values { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .realism-values label { display: grid; gap: 4px; font-size: 12px; }
 .realism-values input { width: 100%; min-width: 0; }
-.filt-pop { max-height: min(680px, 80vh); overflow-y: auto; }
+.realism-values small { overflow-wrap: anywhere; }
 .pv { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 16px; min-height: 0; }
 .pitch.mini { aspect-ratio: 68 / 92; }
 .pd { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--f-mono); color: #04110a; }
 .pd.cur { box-shadow: 0 0 0 3px var(--accent); }
 .pv-list { display: grid; gap: 4px; align-content: start; }
-.pv-row { display: grid; grid-template-columns: 70px 150px 1fr 34px; gap: 10px; align-items: center; padding: 6px; border-radius: 6px; text-align: left; font-size: 13px; }
+.pv-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(24px, 1fr) 26px; gap: 6px; align-items: center; padding: 6px; border-radius: 6px; text-align: left; font-size: 13px; }
 #club .slot { transform: translate(-50%, -19px); gap: 1px; width: 96px; }
 #club .slot:hover { transform: translate(-50%, -19px) scale(1.06); }
 #club .slot .fring { width: 38px; height: 38px; }
@@ -963,13 +971,16 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .fdots { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; } .fdots i { width: 4px; height: 4px; border-radius: 50%; background: var(--line2); } .fdots i.on { background: var(--text2); }
 .pv-row.unf .p, .pv-row.unf .g { color: var(--faint); } .pv-row.unf .fbar { opacity: .45; } .pd.unf { opacity: .45; }
 .pv-row:hover { background: var(--raise); } .pv-row .p { font: 700 13px var(--f-display); letter-spacing: .05em; } .pv-row .g { color: var(--muted); } .pv-row b { text-align: right; }
-.club-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(330px, 380px) minmax(280px, 330px) 1fr; }
-.club-grid > section { min-height: 0; overflow-y: auto; padding: 14px 16px; border-right: 1px solid var(--line); }
+.club-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(220px, .75fr) minmax(0, 2fr); }
+.club-grid > section { min-width: 0; min-height: 0; overflow-y: auto; padding: 14px 16px; border-right: 1px solid var(--line); }
 .club-grid > section:last-child { border-right: 0; }
 .col-title { margin: 0 0 10px; font: 700 13px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .pitch { position: relative; aspect-ratio: 68 / 92; width: 100%; border-radius: var(--r-lg); overflow: hidden;
   background: repeating-linear-gradient(180deg, var(--pitch) 0 9.09%, var(--pitch2) 9.09% 18.18%); box-shadow: inset 0 0 0 1px #1d3d2a, inset 0 0 60px rgba(0,0,0,.45); }
 .pitch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#club .slot { left: clamp(42px, var(--slot-x), calc(100% - 42px)); width: 84px; }
+#club .slot .nm, #club .slot .bk { max-width: 100%; }
+#club .slot .bk { white-space: normal; text-align: center; }
 .slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; width: 84px; padding: 2px; border-radius: 10px; transition: transform var(--t) var(--ease); animation: slotIn .45s var(--ease) both; }
 @keyframes slotIn { from { opacity: 0; transform: translate(-50%, -30%); } }
 .slot:hover { transform: translate(-50%, -50%) scale(1.06); }
@@ -1023,16 +1034,31 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .reco .money { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
 .sk-card { height: 58px; margin-bottom: 6px; border-radius: 8px; }
 
+@container club (max-width: 1180px) {
+  .club-grid { grid-template: minmax(0, 3fr) minmax(0, 2fr) / minmax(280px, 2fr) minmax(0, 3fr); }
+  .club-grid > section:last-child { grid-column: 2; grid-row: 1 / 3; }
+  .club-grid > section:nth-child(2) { border-top: 1px solid var(--line); }
+}
+@container club (max-width: 760px) {
+  .club-grid { display: block; overflow-y: auto; }
+  .club-grid > section { overflow: visible; border-right: 0; }
+  .club-grid > section:last-child { border-top: 1px solid var(--line); }
+  .club-grid .pv { grid-template-columns: minmax(0, 1fr); }
+  .club-grid .pv .pitch { max-width: 280px; }
+}
+@container slot-detail (max-width: 390px) {
+  .tgt { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 4px 6px; }
+  .tgt .star-btn { grid-column: 3; grid-row: 1; }
+  .tgt .pw { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; text-align: left; }
+  .tgt .pw .fee { margin-bottom: 0; }
+}
 @media (max-width: 1180px) {
-  .club-grid { grid-template-columns: minmax(300px, 360px) 1fr; overflow-y: auto; }
-  .club-grid > section:last-child { grid-column: 1 / -1; border-top: 1px solid var(--line); }
   .nav kbd, .search kbd, #palBtn kbd { display: none; }
   .lens { min-width: 0; }
 }
 @media (max-width: 760px) {
   body { overflow: auto; }
   .top { flex-wrap: wrap; height: auto; padding: 8px 16px; }
-  .club-grid { display: block; }
   .reco { grid-template-columns: 22px 1fr 36px; } .reco > :nth-child(3), .reco > :nth-child(4), .reco > :nth-child(5) { grid-column: 2; } .reco .keys { justify-content: flex-start; }
   .drawer { width: 100%; }
 }
@@ -1350,14 +1376,15 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 .cmp .vf { align-self: center; }
 .pkg { margin-top: 10px; font-size: 13px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .update { position: fixed; left: 16px; bottom: 16px; z-index: 50; padding: 10px 14px; border-radius: var(--r); background: var(--accent); color: #07090c; font-weight: 600; font-size: 13px; text-decoration: none; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
-.save-strip { display: flex; gap: 10px; align-items: center; padding: 8px 16px; background: var(--accent-soft); color: var(--text2); font-size: 13px; border-bottom: 1px solid var(--line); } .save-strip > span { margin-right: auto; } .save-strip[hidden] { display: none; }
+.save-strip { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 16px; background: var(--accent-soft); color: var(--text2); font-size: 13px; border-bottom: 1px solid var(--line); }
+.save-strip > span { flex: 1 1 290px; min-width: 0; overflow-wrap: anywhere; } .save-strip[hidden] { display: none; }
 .nfs-banner { display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin-bottom: 14px; border-radius: var(--r); background: var(--bad-soft); color: var(--text2); font-size: 13px; }
 .lens-mini span { font: 600 11px var(--f-mono); margin-left: 6px; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .legend-row i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend-row .band-dot { background: color-mix(in srgb, var(--good) 30%, transparent); border: 1px solid var(--good); }
 .legend-row b { color: var(--text); }
-.of-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.of-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 10px; margin-top: 10px; }
 .of-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .lens-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .lens-tbl th { text-align: left; font: 700 11px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 4px 0; }
@@ -1411,7 +1438,11 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   .es-fields { grid-template-columns: minmax(0, 1fr); } .es-fields .fld:has(.es-pair) { grid-column: auto; }
   .pal-item .d { white-space: normal; }
 }
-@media (max-width: 1180px) { .offers { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) {
+  .offers { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
+  .offers > section { overflow: visible; }
+  .offers > section:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+}
 </style>
 <script src="/vendor/ag-grid-community-32.3.3.min.js"></script>
 </head>
@@ -1433,7 +1464,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   </nav>
   <div class="search">
     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="search" type="search" placeholder="Search player or club" aria-label="Search player or club" autocomplete="off">
+    <input id="search" type="search" placeholder="Search…" aria-label="Search player or club" autocomplete="off">
     <kbd>/</kbd>
   </div>
   <button id="palBtn" class="btn" aria-haspopup="dialog" title="Lists &amp; commands">Lists <kbd>⌘K</kbd></button>
@@ -1731,6 +1762,7 @@ const I18N_ATTRS = ['title', 'placeholder', 'aria-label', 'aria-valuetext', 'dat
 // Text this code has just written is never translated again: a translation can match a pattern itself (": " in French).
 const I18N_DONE = new WeakMap();  // node -> text (or attribute name -> value) we set
 function trAttr(el, a) {
+  if (el.hasAttribute('data-no-i18n')) return;
   const k = el.getAttribute(a)?.trim(); if (!k) return;
   const done = I18N_DONE.get(el); if (done?.[a] === k) return;
   const tr = trText(k), v = decComma(tr ?? k); if (tr == null && I18N_DEBUG && /[a-z]{2}/.test(k)) I18N_MISS.add('@' + k);
@@ -2141,7 +2173,7 @@ function renderViews() {
 function renderLenses() {
   $('#lenses').innerHTML = LENSES.filter(lensOk).map(l => `<button class="lens" data-lens="${l.id}" aria-pressed="${st.lens === l.id}" ${META.presets.some(p => p.id === l.preset) ? '' : 'disabled'}><b>${l.label}</b><span>${l.hint}</span></button>`).join('');
   document.body.classList.toggle('no-deals', !dealsAvailable());
-  $('#lensNote').innerHTML = { ability: 'Fair price from CA/PA', attributes: 'Fair price from role score & attributes', form: 'Fair price from this season', stats: 'Fair price from the performance index', blend: 'Fair price from every lens' }[st.lens] + ', value and wage vs fair';
+  $('#lensNote').textContent = t({ ability: 'Fair price from CA/PA', attributes: 'Fair price from role score & attributes', form: 'Fair price from this season', stats: 'Fair price from the performance index', blend: 'Fair price from every lens' }[st.lens]) + t(', value and wage vs fair');
   $('#dealsMissing').innerHTML = dealsAvailable() ? '' : emptyState('Deal Finder is warming up', 'The backend has not published the deal presets yet.', '<button class="btn" onclick="location.reload()">Reload</button>');
 }
 let total = null;
@@ -2151,7 +2183,7 @@ function renderSummary() {
   let ctx = '';
   if (st.page === 'deals') ctx = `${lens().label} lens`;
   else if (st.preset === '__shortlist') ctx = 'Your shortlist';
-  else if (st.preset) { const p = META.presets.find(x => x.id === st.preset); ctx = p ? `${esc(p.label)}: ${esc(p.desc)}` : ''; }
+  else if (st.preset) { const p = META.presets.find(x => x.id === st.preset); ctx = p ? `${esc(t(p.label))}: ${esc(t(p.desc))}` : ''; }
   $('#summary').innerHTML = `<span class="mode-chip">${MODES[MODE]}</span><b>${n}</b> <span>players</span>${ctx ? ', <span>' + ctx + '</span>' : ''}, <span title="In-game date of the loaded save">${esc(META.game_date || '')}</span>`;
   $$('.qf').forEach(el => { const k = el.dataset.q; if (document.activeElement !== el) el.value = F[k] ?? ''; el.classList.toggle('has', F[k] != null); }); capsPaint();
   $$('#positions [data-pos]').forEach(b => b.setAttribute('aria-pressed', F.positions.includes(b.dataset.pos)));
@@ -3605,6 +3637,14 @@ const ROLE_AB = { goalkeeper: 'Goalkeeper', ball_playing_goalkeeper: 'Ball-Play.
   inside_forward: 'Inside Fwd', wide_forward: 'Wide Fwd', centre_forward: 'Centre Fwd', channel_forward: 'Channel Fwd', deep_lying_forward: 'Deep Fwd',
   false_nine: 'False 9', poacher: 'Poacher', target_forward: 'Target Fwd' };
 const roleName = k => t((k && CLUB?.role_names?.[k]) || '');
+const ROLE_AB_DE = { ball_playing_goalkeeper: 'Ballsp. TW', no_nonsense_goalkeeper: 'Kompromissl. TW',
+  ball_playing_centre_back: 'Ballsp. IV', no_nonsense_centre_back: 'Kompromissl. IV', overlapping_centre_back: 'Hinterl. IV',
+  advanced_centre_back: 'Vorrückender IV', inside_full_back: 'Inverser AV', inside_wing_back: 'Inverser FV',
+  playmaking_wing_back: 'Spielmachender FV', advanced_wing_back: 'Offensiver FV',
+  defensive_midfielder: 'Def. Mittelfeld', central_midfielder: 'Zentrales Mittelfeld', attacking_midfielder: 'Off. Mittelfeld',
+  wide_central_midfielder: 'Breiter ZM', deep_lying_playmaker: 'Tiefer Spielmacher', advanced_playmaker: 'Vorg. Spielmacher',
+  box_to_box_midfielder: 'Box-to-Box', channel_midfielder: 'Halbraumspieler' };
+const pitchRole = key => (LANG === 'de' ? ROLE_AB_DE[key] : ROLE_AB[key]) || roleName(key);
 // The tactic in use, when the pitch still has its shape: its role keys ('' = none read) and out-of-possession role names.
 const tacOn = () => { const t = CLUB?.tactics?.[TACI]; return t && t.in_possession.join() === formation.join() ? t : null; };
 const tacKeys = () => tacOn()?.role_keys?.map(k => k || '') || Array(11).fill('');
@@ -3628,7 +3668,7 @@ function resetSlotRoles(i) {
   saveClubState(); refetchClub();
 }
 const GROUP_NAME = { GK: 'Goalkeeper', CB: 'Centre-back', FB: 'Full-back', DM: 'Holding mid', CM: 'Central mid', AM: 'Attacking mid', W: 'Wide', ST: 'Striker' };
-const grpName = pos => GROUP_NAME[SLOT_GRP[pos]] || pos;
+const grpName = pos => t(GROUP_NAME[SLOT_GRP[pos]] || displayPos(pos));
 const ringC = v => v == null ? C.muted : v >= 80 ? C.good : v >= 70 ? C.ok : v >= 60 ? C.warn : v >= 50 ? C.orange : C.bad;
 const n0 = v => v == null ? 'n/a' : Math.round(v);  // no fit: a performance basis without enough minutes for an index
 const natPos = n => (n || '').split(';')[0].replace(/^STC$/, 'ST');
@@ -3853,25 +3893,26 @@ function slotXY(form = formation) {
 const fitWord = () => basis() === 'performance' ? 'performance' : 'fit';
 const mentality = m => m ? t(m.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())) : '';
 const tacName = t => t.name.split(' - ')[0];
+const tacticStyle = style => LANG === 'de' && /^(?:custom|커스텀|tilpasset)(?:\s+(?:custom|커스텀|tilpasset))*$/i.test(style?.trim()) ? t('Custom') : style;
 // A split ring: left arc = fit with the ball, right arc = without it; the blended fit in the middle.
 const fitRing = (fin, fout, fit) => `<svg class="fring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" class="ring-bg"/>
   <path d="M22 39A17 17 0 0 1 22 5" stroke="${ringC(fin)}"/><path d="M22 5A17 17 0 0 1 22 39" stroke="${ringC(fout)}"/>
   <text x="22" y="26.5" fill="${ringC(fit)}"${fit == null ? ' font-size="10"' : ''}>${n0(fit)}</text></svg>`;
-const ioBars = (fin, fout, ref) => ['IN', 'OUT'].map((l, k) => { const v = k ? fout : fin, r = ref?.[k];
+const ioBars = (fin, fout, ref) => (LANG === 'de' ? ['MIT', 'GEGEN'] : ['IN', 'OUT']).map((l, k) => { const v = k ? fout : fin, r = ref?.[k];
   return `<span class="io"><b>${l}</b><i class="fbar"><i style="width:${v ?? 0}%;background:${ringC(v)}"></i>${r != null ? `<u style="left:${r}%"></u>` : ''}</i></span>`; }).join('');
 const weakest = () => [...(CLUB.slots || [])].sort((a, b) => (a.starter?.fit ?? -1) - (b.starter?.fit ?? -1));
 function renderClub() {
-  const box = $('#club'), tacs = CLUB.tactics || [], t = tacs[TACI];
+  const box = $('#club'), tacs = CLUB.tactics || [], tactic = tacs[TACI];
   if (slotSel == null && !pView) slotSel = weakest()[0]?.slot_index ?? 0;
   const inXY = slotXY(formation), out = outF(), outXY = slotXY(out), xy = PHASE === 'out' ? outXY : inXY;
-  const line = t ? `${esc(t.name)}${t.mentality ? ', ' + esc(mentality(t.mentality)) : ''}` : esc(CLUB.formation_name || shapeName() || 'Custom shape');
+  const line = tactic ? `<span data-no-i18n>${esc(tactic.name)}</span>${tactic.mentality ? ', ' + esc(mentality(tactic.mentality)) : ''}` : esc(CLUB.formation_name || shapeName() || 'Custom shape');
   const ghosts = PHASE === 'both' ? formation.map((p, i) => out[i] === p ? '' : `<line x1="${inXY[i][0]}" y1="${inXY[i][1]}" x2="${outXY[i][0]}" y2="${outXY[i][1]}"/>`).join('') : '';
   box.innerHTML = `
     <div class="club-head">
       <div><h1>${esc(CLUB.club_name)}</h1><div class="sub">${line} <span class="tfit">Tactical ${fitWord()} <b class="mono" style="color:${ringC(CLUB.team_fit)}">${n0(CLUB.team_fit)}</b></span></div></div>
       <div class="ctrls">
         <label class="fld">Shape <select id="cShape" class="in">${Object.keys(shapes()).map(k => `<option ${k === shapeName() ? 'selected' : ''}>${k}</option>`).join('')}${shapeName() ? '' : '<option selected disabled>Custom</option>'}</select></label>
-        ${tacs.map((x, i) => `<button class="tac${tacs.length === 1 ? ' wide' : ''}" data-tactic="${i}" aria-pressed="${i === TACI}" title="Back to this tactic's shapes and XI"><b>${esc(tacName(x))}</b><span>${esc([x.style, mentality(x.mentality)].filter(Boolean).join(', '))}</span>${i === TACI && rolesChanged() ? `<span class="tac-ch">${rolesChanged() === 1 ? '1 role changed, click to reset' : `${rolesChanged()} roles changed, click to reset`}</span>` : ''}${i === TACI && (EDITED || rolesChanged()) ? '<i class="tac-dot" aria-label="changed"></i>' : ''}</button>`).join('')}
+        ${tacs.map((x, i) => `<button class="tac${tacs.length === 1 ? ' wide' : ''}" data-tactic="${i}" aria-pressed="${i === TACI}" title="Back to this tactic's shapes and XI"><b data-no-i18n title="${esc(tacName(x))}">${esc(tacName(x))}</b><span data-no-i18n>${esc([tacticStyle(x.style), mentality(x.mentality)].filter(Boolean).join(', '))}</span>${i === TACI && rolesChanged() ? `<span class="tac-ch">${rolesChanged() === 1 ? '1 role changed, click to reset' : `${rolesChanged()} roles changed, click to reset`}</span>` : ''}${i === TACI && (EDITED || rolesChanged()) ? '<i class="tac-dot" aria-label="changed"></i>' : ''}</button>`).join('')}
       </div>
     </div>
     <div class="club-grid">
@@ -3883,12 +3924,16 @@ function renderClub() {
             <rect x="15" y="2" width="38" height="14"/><rect x="25" y="2" width="18" height="5"/><path d="M28 16a7 5 0 0 0 12 0"/>
             <rect x="15" y="76" width="38" height="14"/><rect x="25" y="85" width="18" height="5"/><path d="M28 76a7 5 0 0 1 12 0"/>
           </svg>
-          ${ghosts ? `<svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ghosts}</svg>` + formation.map((p, i) => out[i] === p ? '' : `<span class="ghost" style="left:${outXY[i][0]}%;top:${outXY[i][1]}%" title="${out[i]} out of possession"></span>`).join('') : ''}
+          ${ghosts ? `<svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ghosts}</svg>` + formation.map((p, i) => out[i] === p ? '' : `<span class="ghost" style="left:${outXY[i][0]}%;top:${outXY[i][1]}%" title="${esc(t('{a} out of possession', { a: displayPos(out[i]) }))}"></span>`).join('') : ''}
           ${formation.map((pos, i) => { const s = slotOf(i), st = s.pos === pos ? s.starter : null, ph = PHASE === 'out' ? out[i] : pos;
-            return `<button class="slot${st?.out_of_position ? ' oop' : ''}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;animation-delay:${i * 35}ms" data-slot="${i}" aria-pressed="${slotSel === i && !pView}" draggable="true"
-              aria-label="${pos}${out[i] !== pos ? ' / ' + out[i] : ''}: ${esc(st?.name || 'nobody')}, ${fitWord()} ${n0(st?.fit)}, in possession ${n0(st?.fit_in)}, out of possession ${n0(st?.fit_out)}">
-              ${fitRing(st?.fit_in ?? st?.fit, st?.fit_out ?? st?.fit, st?.fit)}<span class="nm"><span class="lbl">${displayPos(ph)}</span> ${esc(st ? lastName(st.name) : 'Nobody')}</span>${PHASE !== 'out' && st?.role
-                ? `<span class="bk rl${ROLESEL?.[i] ? '' : ' best'}" title="${esc(roleName(st.role))}">${esc(LANG === 'de' ? roleName(st.role) : ROLE_AB[st.role] || roleName(st.role))}${roleEdited(i) ? '<i class="rdot"></i>' : ''}</span>`
+            const text = { a: [pos, ...(out[i] !== pos ? [out[i]] : [])].map(displayPos).join(' / '),
+              b: st?.name || t('Nobody'), c: n0(st?.fit), d: n0(st?.fit_in), e: n0(st?.fit_out) };
+            const desc = t(fitWord() === 'performance' ? '{a}: {b}, performance {c}, in possession {d}, out of possession {e}'
+              : '{a}: {b}, fit {c}, in possession {d}, out of possession {e}', text);
+            return `<button class="slot${st?.out_of_position ? ' oop' : ''}" style="--slot-x:${xy[i][0]}%;top:${xy[i][1]}%;animation-delay:${i * 35}ms" data-slot="${i}" aria-pressed="${slotSel === i && !pView}" draggable="true"
+              aria-label="${esc(desc)}">
+              ${fitRing(st?.fit_in ?? st?.fit, st?.fit_out ?? st?.fit, st?.fit)}<span class="nm" title="${esc(text.b)}"><span class="lbl">${displayPos(ph)}</span> ${esc(st ? lastName(st.name) : 'Nobody')}</span>${PHASE !== 'out' && st?.role
+                ? `<span class="bk rl${ROLESEL?.[i] ? '' : ' best'}" data-no-i18n title="${esc(roleName(st.role))}">${esc(pitchRole(st.role))}${roleEdited(i) ? '<i class="rdot"></i>' : ''}</span>`
                 : `<span class="bk">${esc(grpName(ph))}</span>`}</button>`; }).join('')}
         </div>
         <div class="ring-key"><b>Ring:</b> IN left, OUT right <span class="sw">${[45, 55, 65, 75, 85].map(v => `<i style="background:${ringC(v)}"></i>`).join('')}</span>${out.some((p, i) => p !== formation[i]) ? '<span class="gk"><span class="ghost"></span>OUT position</span>' : ''}</div>
@@ -3948,31 +3993,31 @@ function renderSlotCard() {
   const i = slotSel, s = slotOf(i), pos = formation[i], opos = outF()[i], st = s.pos === pos ? s.starter : null;
   const wk = weakest()[0]?.slot_index === i;
   const alts = [s.backup, ...(s.others || [])].filter(Boolean);
-  const where = uid => { const x = (CLUB.squad || []).find(q => q.uid === uid); return x?.slot != null ? ` (starts ${formation[x.slot]})` : ''; };
+  const where = uid => { const x = (CLUB.squad || []).find(q => q.uid === uid); return x?.slot != null ? ' ' + t('(starts {a})', { a: displayPos(formation[x.slot]) }) : ''; };
   const caps = ['budget', 'wage_max', 'age_max'].filter(k => capVal(k) != null), nf = caps.length + cfCrit().length + (basis() === 'performance' && MODE !== 'moneyball' ? 1 : 0) + (realismSettings().realism !== 'off' ? 1 : 0);
   card.innerHTML = `
     <div class="d-head"><div><h2>${displayPos(pos)} - ${st ? `<span class="pname" data-pview="${st.uid}" role="link" tabindex="0" title="His fit in every slot">${esc(st.name)}</span>` : 'Nobody'}</h2></div>
-      ${wk ? '<span class="tag warn">Weakest slot</span>' : `<span class="tag">Slot ${fitWord()} ${n0(st?.fit)}</span>`}</div>
+      ${wk ? '<span class="tag warn">Weakest slot</span>' : `<span class="tag">${t(fitWord() === 'performance' ? 'Slot performance {n}' : 'Slot fit {n}', { n: n0(st?.fit) })}</span>`}</div>
     ${roleBox(i, pos)}
     <div class="d-attrs" id="dAttrs"></div>
     <div class="d-lists">
-      <div><div class="t-head"><h3 class="col-title">Transfer targets</h3>${caps.map(k => `<span class="capchip">${k === 'age_max' ? 'Age ' + capVal(k) : CAP[k][2](capVal(k))}<button type="button" data-cap-chip="${k}" aria-label="Remove the ${CAP[k][0].toLowerCase()} filter" title="Remove">×</button></span>`).join('')}${cfCrit().map(([t], n) => `<span class="capchip">${t}<button type="button" data-cf-chip="${n}" aria-label="Remove ${esc(String(t).replace(/<[^>]+>/g, ''))}" title="Remove">×</button></span>`).join('')}
+      <div><div class="t-head"><h3 class="col-title">Transfer targets</h3>${caps.map(k => `<span class="capchip">${k === 'age_max' ? t('Up to age {n}', { n: capVal(k) }) : CAP[k][2](capVal(k))}<button type="button" data-cap-chip="${k}" aria-label="Remove the ${CAP[k][0].toLowerCase()} filter" title="Remove">×</button></span>`).join('')}${cfCrit().map(([t], n) => `<span class="capchip">${t}<button type="button" data-cf-chip="${n}" aria-label="Remove ${esc(String(t).replace(/<[^>]+>/g, ''))}" title="Remove">×</button></span>`).join('')}
           ${realismSettings().realism !== 'off' ? `<span class="capchip">${t(realismSettings().realism === 'realistic' ? 'Realistic targets' : 'Ambitious targets')}<button type="button" data-realism="off" aria-label="Remove transfer realism filter">×</button></span>` : ''}
-          <button class="btn filt" data-filters aria-expanded="${filtOpen}">Filters${nf ? ` <b class="badge">${nf}</b>` : ''}</button>
-          <div class="filt-pop" ${filtOpen ? '' : 'hidden'} role="dialog" aria-label="Filter targets"><h3 class="col-title">Filter targets</h3>
+          <button class="btn filt" data-filters aria-expanded="${filtOpen}" aria-controls="targetFilters">Filters${nf ? ` <b class="badge">${nf}</b>` : ''}</button></div>
+          <div class="filt-pop" id="targetFilters" ${filtOpen ? '' : 'hidden'} role="region" aria-label="Filter targets"><h3 class="col-title">Filter targets</h3>
             <div class="caps">${['budget', 'wage_max', 'age_max'].map(k => capTile(k)).join('')}</div>
             ${realismControls()}
             <label class="fp-row">Transfer interest <select class="in" data-interest-filter aria-label="Transfer interest">${interestOptions(INTEREST_FILTER, interestState().filter)}</select></label>
             <p class="note" style="margin:0">Uses contract, squad status, reputation and wages to estimate which enquiries are worth making.</p>
             <div class="fp-row"><span>Rank by</span><div class="seg" role="group" aria-label="Rank players by">${[['attributes', 'Attributes'], ['performance', 'Performance']].map(([k, l]) =>
               `<button data-basis="${k}" aria-pressed="${basis() === k}"${MODE === 'moneyball' && k === 'attributes' ? ' disabled title="Attributes are off in Moneyball"' : ''}>${l}</button>`).join('')}</div></div>
-            <div class="fp-row"><button class="btn es-btn" data-club-es aria-haspopup="dialog">Edit search <b class="badge" id="cfBadge"${cfCrit().length ? '' : ' hidden'}>${cfCrit().length || ''}</b></button><button class="link" data-filters-clear>Clear</button></div></div></div>
+            <div class="fp-row"><button class="btn es-btn" data-club-es aria-haspopup="dialog">Edit search <b class="badge" id="cfBadge"${cfCrit().length ? '' : ' hidden'}>${cfCrit().length || ''}</b></button><button class="link" data-filters-clear>Clear</button></div></div>
         <div id="recos"></div></div>
     </div>`;
   capsPaint();
   const ab = $('#altsBox'); if (ab) ab.innerHTML = `<h3 class="col-title">Squad alternatives <span class="muted sub-l">by ${fitWord()}</span></h3>
         <div class="alts">${alts.length ? alts.map(a => `<div class="alt" draggable="true" data-alt="${a.uid}">
-          <span class="grip" aria-hidden="true">⠿</span><div class="who"><b><span class="pname" data-pview="${a.uid}" role="link" tabindex="0">${esc(a.name)}</span>${famDots(a.familiarity)}</b><span>${esc(natPos(a.natural) || pos)}, ${a.age}${esc(where(a.uid))}</span></div>
+          <span class="grip" aria-hidden="true">⠿</span><div class="who"><b><span class="pname" data-pview="${a.uid}" role="link" tabindex="0">${esc(a.name)}</span>${famDots(a.familiarity)}</b><span>${esc(displayPos(natPos(a.natural) || pos))}, ${a.age}${esc(where(a.uid))}</span></div>
           <span class="f mono" style="color:${ringC(a.fit)}">${n0(a.fit)}<small${a.fit < st?.fit ? ' class="neg"' : ''}>${st?.fit != null && a.fit != null ? (a.fit >= st.fit ? '+' : '') + Math.round(a.fit - st.fit) : ''}</small></span>
           <button class="btn start" data-start="${a.uid}" title="Start ${esc(a.name)} at ${pos}">Start</button>
           <div class="ios">${ioBars(a.fit_in, a.fit_out, [st?.fit_in, st?.fit_out])}</div></div>`).join('') : `<p class="muted">Nobody else in the squad can play ${pos}.</p>`}</div>`;
@@ -3995,12 +4040,17 @@ function roleBox(i, pos) {
 function renderPlayerView(card) {
   const p = (CLUB.squad || []).find(x => x.uid === pView); if (!p) { pView = null; return renderSlotCard(); }
   const xy = slotXY(formation), order = formation.map((pos, i) => [i, p.fits[i]]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1)), best = order.find(([i]) => (p.fam?.[i] ?? 0) >= 15) || order[0];
-  const side = (i) => { const same = formation.filter((x, k) => x === formation[i] && k < i).length, n = formation.filter(x => x === formation[i]).length; return n > 1 ? (same ? ' right' : ' left') : ''; };
+  const side = i => {
+    const peers = formation.flatMap((p, k) => p === formation[i] ? [k] : []).sort((a, b) => xy[a][0] - xy[b][0]);
+    if (peers.length < 2) return '';
+    const j = peers.indexOf(i);
+    return ' ' + t(j === 0 ? 'Left side' : j === peers.length - 1 ? 'Right side' : 'Centre');
+  };
   card.innerHTML = `<div class="d-head"><div><span class="kick">Player fit, all 11 slots</span><h2><span class="pname" data-profile="${p.uid}" role="link" tabindex="0" title="Full profile">${esc(p.name)}</span></h2>
-      <span class="muted" style="font-size:13px">${p.age} yrs${p.slot != null ? `, plays ${formation[p.slot]} now. Blended ${fitWord()} in his current slot: ${n0(p.fits[p.slot])}` : ', not in the XI'}</span></div>
-      <div style="display:flex;gap:8px;align-items:center">${best && best[1] != null ? `<span class="tag good">Best slot: ${formation[best[0]]}${side(best[0])}</span>` : ''}<button class="link" data-pview-close>Back to slot</button></div></div>
-    <div class="pv"><div class="pitch mini">${formation.map((pos, i) => `<span class="pd${p.slot === i ? ' cur' : ''}${(p.fam?.[i] ?? 0) < 15 ? ' unf' : ''}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;background:${p.fits[i] == null ? 'var(--raise)' : ringC(p.fits[i])}" title="${pos}: ${n0(p.fits[i])}">${n0(p.fits[i])}</span>`).join('')}</div>
-      <div class="pv-list">${order.map(([i, v]) => `<button class="pv-row${(p.fam?.[i] ?? 0) < 15 ? ' unf' : ''}" data-slot="${i}"><span class="p">${formation[i]}${esc(side(i))}</span><span class="g">${esc(grpName(formation[i]))} ${famDots(p.fam?.[i])}</span><i class="fbar"><i style="width:${v ?? 0}%;background:${ringC(v)}"></i></i><b class="mono" style="color:${ringC(v)}">${n0(v)}</b></button>`).join('')}</div></div>`;
+      <span class="muted" style="font-size:13px">${t('{n} yrs', { n: p.age })} · ${p.slot != null ? t('Plays at {a}, score {n}', { a: displayPos(formation[p.slot]), n: n0(p.fits[p.slot]) }) : t('Not in the starting XI')}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${best && best[1] != null ? `<span class="tag good">${t('Best position: {a}', { a: displayPos(formation[best[0]]) + side(best[0]) })}</span>` : ''}<button class="link" data-pview-close>Back to slot</button></div></div>
+    <div class="pv"><div class="pitch mini">${formation.map((pos, i) => `<span class="pd${p.slot === i ? ' cur' : ''}${(p.fam?.[i] ?? 0) < 15 ? ' unf' : ''}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;background:${p.fits[i] == null ? 'var(--raise)' : ringC(p.fits[i])}" title="${displayPos(pos)}: ${n0(p.fits[i])}">${n0(p.fits[i])}</span>`).join('')}</div>
+      <div class="pv-list">${order.map(([i, v]) => `<button class="pv-row${(p.fam?.[i] ?? 0) < 15 ? ' unf' : ''}" data-slot="${i}"><span class="p">${displayPos(formation[i])}${esc(side(i))}</span><span class="g">${esc(grpName(formation[i]))} ${famDots(p.fam?.[i])}</span><i class="fbar"><i style="width:${v ?? 0}%;background:${ringC(v)}"></i></i><b class="mono" style="color:${ringC(v)}">${n0(v)}</b></button>`).join('')}</div></div>`;
 }
 function selectSlot(i) {
   if (i == null) return;
@@ -4036,6 +4086,7 @@ function loadRecos() {
   recoT = setTimeout(async () => {
     const box = $('#recos'); if (!box) return;
     const body = clubBody(), st = slotOf(slotSel).starter;
+    box.scrollTop = 0;
     box.innerHTML = '<span class="sk sk-card"></span>'.repeat(5);
     const seq = ++recoSeq;
     const r = await api('/api/club/needs', body).catch(() => null);
@@ -4878,7 +4929,11 @@ document.addEventListener('click', e => {
   else if (d.ast) setAstPhase(d.ast);
   else if (d.phase) { PHASE = d.phase; renderClub(); }
   else if (d.pviewClose != null) { pView = null; renderClub(); }
-  else if (d.filters != null) { filtOpen = !filtOpen; renderSlotCard(); loadRecos(); }
+  else if (d.filters != null) {
+    filtOpen = !filtOpen;
+    $('#targetFilters').hidden = !filtOpen;
+    t.setAttribute('aria-expanded', filtOpen);
+  }
   else if (d.capChip) { capSet(d.capChip, { m: 'none' }); renderSlotCard(); }
   else if (d.cfChip != null) { cfCrit()[+d.cfChip]?.[1](); lsSet('fm26_club_filter', CF); renderSlotCard(); loadRecos(); }
   else if (d.realism != null) saveRealism({ realism: d.realism });
@@ -4896,8 +4951,12 @@ document.addEventListener('click', e => {
   else if (d.copy != null) copyText(d.copy);
   else if (t.id === 'clubRetry') { CLUB = null; loadClub(true); }
 });
-document.addEventListener('pointerdown', e => { if (filtOpen && !e.target.closest('.filt-pop, [data-filters], #es')) { filtOpen = false; renderSlotCard(); loadRecos(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && filtOpen && !$('#es').open) { filtOpen = false; renderSlotCard(); loadRecos(); } });
+document.addEventListener('keydown', e => {
+  const toggle = $('[data-filters]');
+  if (e.key !== 'Escape' || !filtOpen || $('#es').open || !toggle) return;
+  toggle.click();
+  toggle.focus();
+});
 // My Club pitch: drag a slot onto another to swap their starters.
 let dragSlot = null;
 let dragAlt = null;
