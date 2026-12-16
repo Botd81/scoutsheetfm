@@ -1,4 +1,5 @@
 import collections, contextlib, csv, io, json, os, re, shutil, sys, tempfile, threading, time, traceback
+import warnings
 import duckdb, fmsave
 import telemetry, updater
 import numpy as np
@@ -428,6 +429,18 @@ def club_leagues(tables):
     return {c: comp for c, (n, comp) in best.items()}
 
 
+def read_calendar_data(read):
+    """Some FM27 saves lack a supported stadium layout for calendar and league data."""
+    try:
+        return read()
+    except fmsave.ReaderCheckError as exc:
+        if "no stadium table found" not in str(exc):
+            raise
+        warnings.warn(f"Skipping {read.__name__} because the save reader could not locate the stadium table.",
+                      stacklevel=2)
+        return []
+
+
 def extract(save_path, out_dir, players=True):
     """Write all_world_players.csv (optional), club_gender.csv, club_league.csv and season_stats.csv from a save."""
     E = fmsave.export
@@ -441,8 +454,8 @@ def extract(save_path, out_dir, players=True):
         overall = (r for r in s.player_season_stats() if r.kind == fmsave.SeasonStatsKind.OVERALL)
         E.write_csv(E.flat_rows(overall, S), E.column_names(S), os.path.join(out_dir, "season_stats.csv"))
         _step(.57, .92, "Reading leagues and clubs")
-        tables = list(s.league_tables())
-        rules = {r.competition_id: r for r in s.competition_rules()}
+        tables = list(read_calendar_data(s.league_tables))
+        rules = {r.competition_id: r for r in read_calendar_data(s.competition_rules)} if tables else {}
         # competition_id is NOT unique to a league (one id covers the Australian league and a Croatian one, regional
         # groups of one league, one-club tables...), so a league is the table itself, keyed by its position.
         nation = {c.uid: c.nation_id for c in s.clubs()}
@@ -455,7 +468,7 @@ def extract(save_path, out_dir, players=True):
                                and len({nation.get(r.club_uid) for r in t.rows} - {None}) <= 1)
         db = {c.id: c.database_id for c in s.competitions()}  # FM's database id: stable across saves, names a league
         groups = [[r.team_id for r in t.rows] for t in tables]
-        groups += [[f.home_team_id, f.away_team_id] for f in s.fixtures()]
+        groups += [[f.home_team_id, f.away_team_id] for f in read_calendar_data(s.fixtures)]
         lab = club_genders(list(s.clubs()), groups)
         _step(.92, 1, "Finding your club")
         club = next(iter(s.managed_clubs()), None)
@@ -470,7 +483,8 @@ def extract(save_path, out_dir, players=True):
                 info.update(formation=tactics[0]["in_possession"], tactics=tactics)
             else:
                 squad = {p.uid for p in s.players() if p.club_uid == club.club_uid}
-                info["formation"] = infer_formation(m for m in s.player_match_stats() if m.player_uid in squad)
+                matches = read_calendar_data(s.player_match_stats)
+                info["formation"] = infer_formation(m for m in matches if m.player_uid in squad)
             with open(os.path.join(out_dir, "club.json"), "w") as f:
                 json.dump(info, f)
     with open(os.path.join(out_dir, "club_gender.csv"), "w", newline="") as f:

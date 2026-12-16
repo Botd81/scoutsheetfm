@@ -8,6 +8,21 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+def test_calendar_read_skips_missing_stadium_layout_only():
+    from app import read_calendar_data
+
+    def missing_stadiums():
+        raise fmsave.ReaderCheckError("no stadium table found")
+
+    def invalid_calendar():
+        raise fmsave.ReaderCheckError("invalid fixtures")
+
+    with pytest.warns(UserWarning, match="missing_stadiums"):
+        assert read_calendar_data(missing_stadiums) == []
+    with pytest.raises(fmsave.ReaderCheckError, match="invalid fixtures"):
+        read_calendar_data(invalid_calendar)
+
+
 @pytest.mark.parametrize("league_csv", [None, "club_uid,league_id,db_id\n", "club_uid,league_id,db_id\n999,1,29\n"])
 def test_load_without_matching_leagues(tmp_path, monkeypatch, league_csv):
     import app
