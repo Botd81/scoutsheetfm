@@ -1,4 +1,4 @@
-import collections, contextlib, csv, io, json, os, re, shutil, sys, tempfile, threading, time, traceback
+import collections, contextlib, csv, dataclasses, io, json, os, re, shutil, sys, tempfile, threading, time, traceback
 import warnings
 import duckdb, fmsave
 import telemetry, updater
@@ -429,6 +429,20 @@ def club_leagues(tables):
     return {c: comp for c, (n, comp) in best.items()}
 
 
+def fixture_clubs(fixtures, skip=()):
+    """competition_id -> first-team club_uids with a fixture in its latest season (earlier seasons hold promoted and
+    relegated clubs), for competitions not in skip."""
+    season, out = {}, {}
+    for f in fixtures:
+        season[f.competition_id] = max(season.get(f.competition_id, 0), f.season_start_year or 0)
+    for f in fixtures:
+        if f.competition_id not in skip and (f.season_start_year or 0) == season[f.competition_id]:
+            out.setdefault(f.competition_id, set()).update(
+                u for u, slot in ((f.home_club_uid, f.home_team_slot), (f.away_club_uid, f.away_team_slot))
+                if u is not None and slot in (0, None))
+    return out
+
+
 def read_calendar_data(read):
     """Some FM27 saves lack a supported stadium layout for calendar and league data."""
     try:
@@ -441,8 +455,34 @@ def read_calendar_data(read):
         return []
 
 
+STAFF_ATTRS = [f.name for f in dataclasses.fields(fmsave.StaffAttributes)]
+NOT_STAFF = {"OWNER", "PRESIDENT", "CHAIRPERSON", "MANAGING_DIRECTOR", "DIRECTOR"}  # the board, not hireable staff
+
+
+def write_staff(s, path):
+    """staff.csv: employed staff plus free-agent candidates, one row each. The human manager is left out."""
+    cols = ["uid", "name", "age", "nation_id", "club_uid", "club_name", "job", "wage", "contract_end", "free_agent",
+            "ability_current", "ability_potential"] + [f"attributes_{a}" for a in STAFF_ATTRS]
+    row = lambda x, club_uid, club_name, job, wage, end, free: (
+        [x.uid, x.name, x.age, x.nation_id, club_uid, club_name, job, wage, end, free,
+         x.ability.current if x.ability else None, x.ability.potential if x.ability else None]
+        + [getattr(x.attributes, a) if x.attributes else None for a in STAFF_ATTRS])
+    seen = set()
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(cols)
+        for x in s.staff():
+            job = x.job.label.name if x.job else None
+            seen.add(x.uid)
+            if not x.is_human_manager and job not in NOT_STAFF:
+                w.writerow(row(x, x.club_uid, x.club_name, job, x.wage, x.contract_end, False))
+        for x in s.staff_candidates():
+            if x.uid not in seen and str(x.employment) == "free_agent" and not x.is_human_manager:
+                w.writerow(row(x, None, None, None, None, None, True))
+
+
 def extract(save_path, out_dir, players=True):
-    """Write all_world_players.csv (optional), club_gender.csv, club_league.csv and season_stats.csv from a save."""
+    """Write all_world_players.csv (optional), club_gender.csv, club_league.csv, season_stats.csv and youth_stats.csv
+    from a save."""
     E = fmsave.export
     _step(0, .42, "Reading players")
     with fmsave.open(save_path) as s:
@@ -451,30 +491,47 @@ def extract(save_path, out_dir, players=True):
                         os.path.join(out_dir, "all_world_players.csv"))
         _step(.42, .57, "Reading season stats")
         S = fmsave.PlayerSeasonStats
-        overall = (r for r in s.player_season_stats() if r.kind == fmsave.SeasonStatsKind.OVERALL)
+        rows = list(s.player_season_stats())
+        overall = (r for r in rows if r.kind == fmsave.SeasonStatsKind.OVERALL)
         E.write_csv(E.flat_rows(overall, S), E.column_names(S), os.path.join(out_dir, "season_stats.csv"))
+        # The save files U19/U23 and reserve league games as NON_COMPETITIVE rows of the club's second and third teams
+        # (team_slot 1, 2): the only output a youngster without first-team minutes has.
+        youth = (r for r in rows if r.kind == fmsave.SeasonStatsKind.NON_COMPETITIVE and (r.team_slot or 0) >= 1)
+        E.write_csv(E.flat_rows(youth, S), E.column_names(S), os.path.join(out_dir, "youth_stats.csv"))
+        write_staff(s, os.path.join(out_dir, "staff.csv"))
         _step(.57, .92, "Reading leagues and clubs")
         tables = list(read_calendar_data(s.league_tables))
-        rules = {r.competition_id: r for r in read_calendar_data(s.competition_rules)} if tables else {}
+        fixtures = list(read_calendar_data(s.fixtures))
+        rules = {r.competition_id: r for r in read_calendar_data(s.competition_rules)} if tables or fixtures else {}
         # competition_id is NOT unique to a league (one id covers the Australian league and a Croatian one, regional
         # groups of one league, one-club tables...), so a league is the table itself, keyed by its position.
         nation = {c.uid: c.nation_id for c in s.clubs()}
         # a domestic league has clubs from one nation; continental tournaments that promote/relegate (women's
         # champions league) span several. Many top flights (Portugal, Saudi Arabia, Mexico, Argentina) have no rules
         # entry in the save at all: no rules = keep, only rules without promotion or relegation (cups) drop a table.
+        league_like = lambda cid, uids: (((r := rules.get(cid)) is None or r.promotion_places or r.relegation_places)
+                                         and len({nation.get(u) for u in uids} - {None}) <= 1)
         # a club's reserve side (Jong Ajax, team_slot 1) shares its club_uid: only the first team places the club
-        leagues = club_leagues((i, t.club_count, [r.club_uid for r in t.rows if r.team_slot in (0, None)]) for i, t in enumerate(tables)
-                               if ((r := rules.get(t.competition_id)) is None or r.promotion_places or r.relegation_places)
-                               and len({nation.get(r.club_uid) for r in t.rows} - {None}) <= 1)
+        cand = [(i, t.club_count, [r.club_uid for r in t.rows if r.team_slot in (0, None)]) for i, t in enumerate(tables)
+                if league_like(t.competition_id, [r.club_uid for r in t.rows])]
+        league_comp = {i: t.competition_id for i, t in enumerate(tables)}
+        # FM27 27.2.1: most tables list teams the club list does not know (club_uid None). Those leagues come from
+        # this season's fixtures instead, which do name the clubs; only for competitions no table already places.
+        placed = {league_comp[i] for i, _, uids in cand if any(u is not None for u in uids)}
+        for cid, uids in fixture_clubs(fixtures, placed).items():
+            if league_like(cid, uids):
+                league_comp[len(league_comp)] = cid
+                cand.append((len(league_comp) - 1, len(uids), list(uids)))
+        leagues = club_leagues(cand)
         db = {c.id: c.database_id for c in s.competitions()}  # FM's database id: stable across saves, names a league
         groups = [[r.team_id for r in t.rows] for t in tables]
-        groups += [[f.home_team_id, f.away_team_id] for f in read_calendar_data(s.fixtures)]
+        groups += [[f.home_team_id, f.away_team_id] for f in fixtures]
         lab = club_genders(list(s.clubs()), groups)
         _step(.92, 1, "Finding your club")
         club = next(iter(s.managed_clubs()), None)
         if club:
             info = {"club_uid": club.club_uid, "club_name": club.club_name, "game": s.info.game,
-                    "game_date": str(s.info.game_date)}
+                    "game_date": s.info.game_date.isoformat() if s.info.game_date else None}
             try:
                 tactics = read_tactics(s, club.club_uid, roles=str(s.info.game) == "FM27")
             except fmsave.FmsaveError:  # a tactic layout this fmsave can't read: infer the shape as before
@@ -491,7 +548,7 @@ def extract(save_path, out_dir, players=True):
         w = csv.writer(f); w.writerow(["club_uid", "gender"]); w.writerows(lab.items())
     with open(os.path.join(out_dir, "club_league.csv"), "w", newline="") as f:
         w = csv.writer(f); w.writerow(["club_uid", "league_id", "db_id"])
-        w.writerows((c, lg, db.get(tables[lg].competition_id)) for c, lg in leagues.items())
+        w.writerows((c, lg, db.get(league_comp[lg])) for c, lg in leagues.items())
 
 
 GAME_DATE = CLUB = None
@@ -634,6 +691,37 @@ def add_stat_score():
         SELECT p.*, round(100 * r.perf * (0.4 + 0.6 * r.lvl), 1) AS stat_score,
                round(100 * r.perf) AS stat_perf, round(100 * r.lvl) AS stat_level, r.est AS stat_level_est  -- the profile's "output vs level"
         FROM p LEFT JOIN r USING (uid)""")
+
+
+YOUTH_AGE = 21  # oldest player whose reserve/youth-team output gets the youth index
+YOUTH_STEP_DOWN = 1000  # club reputation a youngster's club lets him drop when he moves (search realism)
+YOUTH_MIN = 600  # youth-team minutes for it: youth sides play fewer games, but 400 min (5 games) was all noise at the top
+
+
+def add_youth_score():
+    """youth_score: the performance index (same per-90 metrics as stat_score) over his U19/U23/reserve games, among
+    same-position players of the same age, so a 17-year-old holding his own in an U19 side counts. Level = the
+    reputation of the club whose youth side it is. Senior output stays in stat_score: the two are never mixed."""
+    age = f"least(greatest(p.age, 15), {YOUTH_AGE})"
+    parts = " UNION ALL ".join(
+        f"SELECT uid, ({' + '.join(f'percent_rank() OVER (PARTITION BY gender, peers ORDER BY coalesce({m}, 0))' for m in ms)}) / {len(ms)} AS perf "
+        f"FROM q WHERE stat_group = '{g}'" for g, ms in STAT_METRICS.items())
+    con().execute(f"""
+        CREATE OR REPLACE TABLE players AS
+        WITH y AS (SELECT p.uid, p.gender, p.stat_group, {age} AS age_band, yt.* EXCLUDE (player_uid)
+                   FROM players p JOIN yt ON yt.player_uid = p.uid
+                   WHERE p.age <= {YOUTH_AGE} AND yt.s_minutes >= {YOUTH_MIN} AND p.stat_group IS NOT NULL),
+             -- an age with under MIN_PEERS such players at his position ranks against all ages instead
+             q AS (SELECT *, CASE WHEN count(*) OVER (PARTITION BY gender, stat_group, age_band) >= {MIN_PEERS}
+                                  THEN age_band END AS peers FROM y),
+             s AS ({parts}),
+             r AS (SELECT s.uid, s.perf, percent_rank() OVER (PARTITION BY y.gender ORDER BY coalesce(y.s_league_rep, 0)) AS lvl,
+                          y.s_minutes, y.s_apps, y.s_goals, y.s_assists, y.s_avg_rating
+                   FROM s JOIN y USING (uid))
+        SELECT p.*, r.s_minutes AS y_minutes, r.s_apps AS y_apps, r.s_goals AS y_goals, r.s_assists AS y_assists,
+               r.s_avg_rating AS y_avg_rating, round(100 * r.perf * (0.4 + 0.6 * r.lvl), 1) AS youth_score
+        FROM players p LEFT JOIN r USING (uid)""")
+    con().execute("DROP TABLE yt")
 
 
 def add_stat_pcts():
@@ -800,8 +888,9 @@ CONTEXT = ["age", "age * age AS age2",
            "least(greatest(coalesce(months_left, 0), 0), 72) / 12.0 AS yrs", "coalesce(s_minutes, 0) / 1000.0 AS mins"] + [
            f"(contract_squad_status = '{s}')::INT AS st_{s}" for s in
            ("star_player", "important_player", "regular_starter", "squad_player", "fringe_player", "youngster", "breakthrough_prospect")]
-# The player's personal reputation: market context Full and Fair play may price on; Moneyball judges numbers only.
-REP_FEATURES = {"age_late_rep", "prep"}
+# The player's personal reputation is visible market context in every mode, Moneyball included: the performance index
+# judges numbers only, but a price without reputation reads a weak player at a big club off his stronger team-mates
+# (fair fee 50x the game's value). Cross-validated on three FM27 saves it cuts the typical miss by a third to a half.
 LENS_FEATURES = {
     "ability": ["ability_current AS ca", "ability_potential AS pa", "ability_potential * (age <= 23)::INT AS pa_young",
                 "ability_current * ln(coalesce(club_reputation, 0) + 1) AS ca_crep"],
@@ -854,7 +943,6 @@ def add_deals():
     n = len(data["uid"])
     num = lambda c: np.asarray(data[c], dtype=float) if not hasattr(data[c], "mask") else np.where(data[c].mask, np.nan, data[c].data).astype(float)
     ctx_X = np.column_stack([num(_alias(c)) for c in ctx])
-    ctx_open = ctx_X[:, [i for i, c in enumerate(ctx) if _alias(c) not in REP_FEATURES]]  # what Moneyball may see
     lens_X = {k: np.column_stack([num(_alias(f)) for f in LENS_FEATURES[k]]) for k in lenses}
     gender = np.array([g if isinstance(g, str) else "" for g in data["gender"]])
     y = {"fee": num("y_fee"), "wage": num("y_wage")}
@@ -878,13 +966,16 @@ def add_deals():
 
     ctx_ok = ~np.isnan(ctx_X).any(1)
     for k in lenses:  # one lens alone: only rows that have that lens's quality signal
-        run(k, np.column_stack([ctx_X if k in ("ability", "attributes") else ctx_open, lens_X[k]]), ctx_ok & ~np.isnan(lens_X[k]).any(1))
+        run(k, np.column_stack([ctx_X, lens_X[k]]), ctx_ok & ~np.isnan(lens_X[k]).any(1))
+    # Moneyball prices only players with MONEYBALL_MIN minutes, so it learns from them alone: fit on everyone, the
+    # unplayed majority set the curve and big-club youngsters came out at 50x their value.
+    priced = np.nan_to_num(num("mins")) * 1000 >= MONEYBALL_MIN if has_stats else np.ones(n, bool)
     for m, ks in MODES.items():  # a mode: every lens it may see; missing signals -> 0 plus a "has" flag
-        parts = [ctx_open if m == "moneyball" else ctx_X]
+        parts = [ctx_X]
         for k in (k for k in ks if k in lenses):
             has = ~np.isnan(lens_X[k]).any(1)
             parts += [np.where(has[:, None], lens_X[k], 0), has[:, None].astype(float)]
-        run(m, np.column_stack(parts), ctx_ok)
+        run(m, np.column_stack(parts), ctx_ok & priced if m == "moneyball" else ctx_ok)
 
     names = list(out)
     with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
@@ -944,6 +1035,9 @@ def load(d=None):
         con().executemany("INSERT INTO lk VALUES (?, ?, ?)", [(i, k, n) for i, (k, n) in lk.items()])
     con().execute("CREATE OR REPLACE TEMP TABLE st AS " + (_stats_sql(j("season_stats.csv")) if has_s
                else "SELECT NULL::BIGINT AS player_uid LIMIT 0"))
+    has_y = has_s and os.path.exists(j("youth_stats.csv"))  # absent in data extracted by older versions
+    if has_y:
+        con().execute("CREATE OR REPLACE TEMP TABLE yt AS " + _stats_sql(j("youth_stats.csv")))
     con().execute("CREATE OR REPLACE TEMP TABLE nat (id INT, name VARCHAR, code VARCHAR)")
     con().executemany("INSERT INTO nat VALUES (?, ?, ?)", [(k, n, c) for k, (n, c) in NATIONS.items()])
     saved_club = read_club(j("club.json"))
@@ -980,13 +1074,19 @@ def load(d=None):
              LEFT JOIN cl c2 ON c2.club_uid = b.club_uid LEFT JOIN lk ON lk.league_id = c2.league_id
              LEFT JOIN (SELECT club_uid AS parent_uid, max(club_reputation) AS parent_rep FROM raw GROUP BY 1) pc ON pc.parent_uid = b.loan_parent_club_uid
              LEFT JOIN nat n1 ON n1.id = b.nation_id LEFT JOIN nat n3 ON n3.id = b.club_nation_id""")
+    club_reps = dict(con().execute("SELECT club_uid, max(club_reputation) FROM raw WHERE club_uid IS NOT NULL GROUP BY 1").fetchall())
     con().execute("DROP TABLE raw; DROP TABLE cg; DROP TABLE st; DROP TABLE nat; DROP TABLE cl; DROP TABLE lk")
+    con().execute("DROP TABLE IF EXISTS staff")  # never the previous save's staff
+    if os.path.exists(j("staff.csv")):
+        load_staff(j("staff.csv"), club_reps)
     _step(.5, 1, "Scoring players")
     STAT_Q.clear()  # a save without season stats must not keep the previous save's percentiles
     if has_s:
         add_stat_score()
         add_stat_pcts()
         add_stat_roles()
+    if has_y:
+        add_youth_score()
     add_deals()
     global COLS, CLUB, MODE_HIDDEN, VISIBLE
     CLUB = saved_club
@@ -1066,6 +1166,11 @@ PRESETS = {
     "model_pros": ("Talent", "Model professionals", "Age ≤ 23, PA ≥ 130, Prof ≥ 18, Det ≥ 16", "age <= 23 AND ability_potential >= 130 AND personality_professionalism >= 18 AND attributes_determination >= 16", "ability_potential DESC", "hidden"),
     "young_talent": ("Talent", "Promising youngsters", "Age ≤ 20, role score ≥ 55 (no hidden info)", "age <= 20 AND best_role_score >= 55", "best_role_score DESC", "overview"),
     "young_performers": ("Talent", "Young performers", "Age ≤ 21, performance index ≥ 60, 900+ min", "age <= 21 AND s_minutes >= 900 AND stat_score >= 60", "stat_score DESC", "season"),
+    # No index floor: it counts the club's level, so a floor would leave a small club (with Reachable on) nobody.
+    "youth_performers": ("Talent", "Youth performers", "Age ≤ 19, best youth index first (U19, U23 and reserve games)",
+                         "age <= 19 AND youth_score IS NOT NULL", "youth_score DESC", "youth"),
+    "breakthrough": ("Talent", "Ready to break through", "Youth index and first first-team minutes (90–899)",
+                     "youth_score IS NOT NULL AND s_minutes BETWEEN 90 AND 899", "youth_score DESC", "youth"),
     "free_agents": ("Bargains", "Free agents", "No club, CA ≥ 90", "free_agent AND ability_current >= 90", "ability_current DESC", "contract"),
     "free_agents_open": ("Bargains", "Free agents", "No club, played this season or role score ≥ 50", "free_agent AND (s_minutes >= 450 OR best_role_score >= 50)", "best_role_score DESC", "contract"),
     "bosman": ("Bargains", "Expiring contracts", "≤ 6 months left, CA ≥ 110", "months_left BETWEEN 0 AND 6 AND ability_current >= 110", "ability_current DESC", "contract"),
@@ -1105,7 +1210,60 @@ for r, (name, _, _) in ROLES.items():
 DEFAULT_SORT = {"full": "ability_current DESC", "fair": "best_role_score DESC NULLS LAST", "moneyball": "stat_score DESC NULLS LAST"}
 
 
-class Query(BaseModel):
+# How much each reputation weighs in what a target expects of the move. The save has no manager reputation: the
+# manager enters his own (0..10). Without it the player weights come out at the former 75% club / 25% league.
+# Staff care far more about the manager they would work under than players do.
+PLAYER_WEIGHTS = {"club": .6, "league": .2, "manager": .2}
+STAFF_WEIGHTS = {"club": .45, "league": .15, "manager": .4}
+
+
+def recruitment_limits(club, league, manager=None, weights=PLAYER_WEIGHTS):
+    """Initial, tunable heuristic, not FM's transfer-interest calculation (0..10000). Missing values drop out and the
+    remaining weights are rescaled."""
+    vals = {k: v for k, v in (("club", club), ("league", league), ("manager", manager)) if v is not None}
+    if not vals:
+        return None
+    reference = sum(weights[k] * v for k, v in vals.items()) / sum(weights[k] for k in vals)
+    return {"reference": round(reference), "realistic": min(10000, round(reference + 1000)),
+            "ambitious": min(10000, round(reference + 2500))}
+
+
+def player_rep_sql(cols):
+    reps = [f"CASE WHEN {c} BETWEEN 0 AND 10000 THEN {c} END" for c in
+            ("reputation_current", "reputation_world", "reputation_home") if c in cols]
+    return f"coalesce({', '.join(reps + ['NULL'])})" if reps else "NULL::INT"
+
+
+class Realism(BaseModel):
+    """Who would realistically come: the manager's settings, shared by the search, recruitment and staff pages."""
+    realism: str = "off"
+    club_reputation: int | None = None
+    league_reputation: int | None = None
+    manager_reputation: int | None = None
+
+    @field_validator("realism")
+    @classmethod
+    def _realism(cls, v):
+        if v not in ("off", "realistic", "ambitious"):
+            raise ValueError("realism must be off, realistic or ambitious")
+        return v
+
+    @field_validator("club_reputation", "league_reputation", "manager_reputation")
+    @classmethod
+    def _reputation(cls, v):
+        if v is not None and not 0 <= v <= 10000:
+            raise ValueError("reputation must be between 0 and 10000")
+        return v
+
+    def limits(self, weights=PLAYER_WEIGHTS):
+        """The manager's values, else the save's for his club and league; None without a club or any value."""
+        context = recruitment_context(CLUB["club_uid"]) if CLUB and CLUB.get("club_uid") is not None else {}
+        pick = lambda own, key: own if own is not None else context.get(key)
+        return recruitment_limits(pick(self.club_reputation, "club_reputation"),
+                                  pick(self.league_reputation, "league_reputation"), self.manager_reputation, weights)
+
+
+class Query(Realism):
     start: int = 0
     end: int = 100
     sort: list[dict] = []        # AG Grid sortModel
@@ -1234,6 +1392,20 @@ def build(q: Query):
         if uses_hidden(PRESETS[q.preset][3], mode):
             raise HTTPException(400, f"preset needs data hidden in {mode} mode")
         where.append(f"({PRESETS[q.preset][3]})")
+        # Moneyball's fair fee comes from age, contract and club far more than from output, so its blend would rank
+        # 20-point performers as top deals: hold it to the Performance lens's output floor.
+        if q.preset == "deals_blend" and mode == "moneyball" and "stat_score" in COLS:
+            where.append("stat_score >= 40")
+    if q.realism != "off" and (limits := q.limits()):
+        # as on the recruitment page: unknown reputations stay in, free agents get half a point of slack. A youngster
+        # has hardly any reputation of his own yet: the club that owns him decides, and it lets him go one step down
+        # (a Real Madrid U19 player is not realistic for a fourth-tier side just because nobody knows him yet).
+        rep = player_rep_sql(COLS)
+        if "owner_club_reputation" in COLS:
+            rep = (f"CASE WHEN age <= {YOUTH_AGE} AND owner_club_reputation BETWEEN 0 AND 10000 "
+                   f"THEN greatest(coalesce({rep}, 0), owner_club_reputation - {YOUTH_STEP_DOWN}) ELSE {rep} END")
+        where.append(f"({rep} IS NULL OR {rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
+        args.append(limits[q.realism])
     if q.search.strip():
         where.append("(name ILIKE ? OR club_name ILIKE ?)"); args += [f"%{q.search.strip()}%"] * 2
     if q.positions:
@@ -1404,6 +1576,11 @@ def club_gender(club_uid):
 def meta():
     return {"columns": sorted(VISIBLE["full"]), "game_date": GAME_DATE, "save": loaded_save(), "positions": list(POS),
             "managed_gender": club_gender(CLUB["club_uid"]) if CLUB else None,
+            # the realism controls on every page: the club's and league's save values, and the staff jobs
+            "club_uid": CLUB["club_uid"] if CLUB else None,
+            "recruitment_context": recruitment_context(CLUB["club_uid"]) if CLUB else None,
+            "staff_roles": [{"id": k, "label": l} for k, (l, _) in STAFF_ROLES.items()]
+                           if "staff" in {t for (t,) in con().execute("SHOW TABLES").fetchall()} else [],
             "modes": {m: {"lenses": ls, "hidden_columns": sorted(MODE_HIDDEN[m])} for m, ls in MODES.items()},
             "hidden_columns": sorted(MODE_HIDDEN["fair"]),  # legacy: fair-play list
             "roles": ROLE_GROUP, "role_names": {r: n for r, (n, _, _) in ROLES.items()},
@@ -1980,16 +2157,7 @@ def recruitment_context(club_uid):
     return {"club_reputation": valid(club), "league_reputation": valid(league), "league_estimated": True}
 
 
-def recruitment_limits(club, league):
-    """Initial, tunable heuristic, not FM's transfer-interest calculation (0..10000)."""
-    if club is None and league is None:
-        return None
-    reference = .75 * club + .25 * league if club is not None and league is not None else club if club is not None else league
-    return {"reference": round(reference), "realistic": min(10000, round(reference + 1000)),
-            "ambitious": min(10000, round(reference + 2500))}
-
-
-class TargetQuery(BaseModel):
+class TargetQuery(Realism):
     budget: int | None = None    # max transfer fee
     wage_max: int | None = None  # max weekly wage he currently earns (what we'd have to match)
     age_max: int | None = None
@@ -2004,27 +2172,10 @@ class TargetQuery(BaseModel):
     roles: list[str] | None = None  # each slot's in-possession role key, "" = best role (None = the saved tactic's)
     oroles: list[str] | None = None  # same for the out-of-possession role (OOP_ROLES keys)
     search: Query | None = None     # Edit search criteria (positions ignored: the slot decides)
-    realism: str = "off"
-    club_reputation: int | None = None
-    league_reputation: int | None = None
     interest: Literal["off", "rank", "promising"] = "off"
     interested_uids: list[int] | None = None
     confirmed_uids: list[int] = []
     declined_uids: list[int] = []
-
-    @field_validator("realism")
-    @classmethod
-    def _realism(cls, v):
-        if v not in ("off", "realistic", "ambitious"):
-            raise ValueError("realism must be off, realistic or ambitious")
-        return v
-
-    @field_validator("club_reputation", "league_reputation")
-    @classmethod
-    def _reputation(cls, v):
-        if v is not None and not 0 <= v <= 10000:
-            raise ValueError("reputation must be between 0 and 10000")
-        return v
 
 
 def transfer_interest_signals(cols, limits, player_rep, wage_ref, wage_max):
@@ -2070,11 +2221,10 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
     club, mode = _club(), q.mode
     context = rep["recruitment_context"]
     limits = recruitment_limits(q.club_reputation if q.club_reputation is not None else context["club_reputation"],
-                                q.league_reputation if q.league_reputation is not None else context["league_reputation"])
+                                q.league_reputation if q.league_reputation is not None else context["league_reputation"],
+                                q.manager_reputation)
     cols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
-    reps = [f"CASE WHEN {c} BETWEEN 0 AND 10000 THEN {c} END" for c in
-            ("reputation_current", "reputation_world", "reputation_home") if c in cols]
-    player_rep = f"coalesce({', '.join(reps + ['NULL'])})" if reps else "NULL::INT"
+    player_rep = player_rep_sql(cols)
     search_where, search_args = "", []
     if q.search:
         q.search.mode, q.search.positions, q.search.sort = mode, [], []
@@ -2283,6 +2433,140 @@ def offer(q: OfferQuery):
             "fair_fee_range": fair_range(fair_fee, p.get("gender"), mode), "lenses": lenses,
             "ratio": round(ratio, 2) if ratio is not None else None, "verdict": verdict,
             "asking_estimate": asking, "acceptance": acceptance, "notes": notes}
+
+
+# ---- Staff ----
+# A staff member's fit for a job, from the attributes FM shows on his profile: weighted average of the save's 1-100
+# values (the profile shows them divided by 5, as 1-20).
+# The save's job_ratings are no quality signal (a free agent with CA 11 rates 20 for a job). Weights follow the public FM
+# staff guides (which attribute drives which star rating); a tunable approximation, not the game's formula.
+# fmsave 0.18.6 does not read every FM27 staff attribute: adaptability, authority and working with youngsters come out
+# at ~2/20 for every job (heads of youth development included), and negotiating is as high for doctors as for
+# directors of football. Checked on the job averages of 17,000 staff (Dec 2026); those four are left out.
+STAFF_UNREAD = {"adaptability", "authority", "working_with_youngsters", "negotiating"}
+STAFF_ROLES = {
+    "manager": ("Manager", {"tactical_knowledge": 2, "people_management": 1.5, "motivating": 1, "judging_player_ability": 1,
+                            "determination": .5}),
+    "assistant_manager": ("Assistant manager", {"tactical_knowledge": 1.5, "judging_player_ability": 1.5,
+                                                "people_management": 1, "motivating": 1, "tactical": 1}),
+    "coach_attacking": ("Coach: attacking", {"attacking": 2, "tactical": 1, "determination": .5, "motivating": .5}),
+    "coach_defending": ("Coach: defending", {"defending": 2, "tactical": 1, "determination": .5, "motivating": .5}),
+    "coach_possession": ("Coach: possession", {"possession": 2, "technical": 1, "determination": .5, "motivating": .5}),
+    "coach_technical": ("Coach: technical", {"technical": 2, "attacking": .5, "determination": .5, "motivating": .5}),
+    "coach_tactical": ("Coach: tactical", {"tactical": 2, "tactical_knowledge": 1, "determination": .5, "motivating": .5}),
+    "fitness_coach": ("Fitness coach", {"fitness": 2, "sports_science": 1, "determination": .5, "motivating": .5}),
+    "goalkeeping_coach": ("Goalkeeping coach", {"goalkeeping": 2.5, "determination": .5, "motivating": .5}),
+    "set_piece_coach": ("Set-piece coach", {"set_pieces": 2.5, "tactical": .5, "tactical_knowledge": .5}),
+    "head_of_youth_development": ("Head of youth development", {"judging_player_potential": 2, "people_management": 1.5,
+                                                                "motivating": 1, "tactical_knowledge": .5}),
+    "scout": ("Talent scout", {"judging_player_ability": 2, "judging_player_potential": 2, "tactical_knowledge": .5}),
+    "data_analyst": ("Data analyst", {"analysing_data": 2.5, "tactical_knowledge": 1, "judging_player_ability": .5}),
+    "physio": ("Physio", {"physiotherapy": 2.5, "sports_science": .5}),
+    "sports_scientist": ("Sports scientist", {"sports_science": 2.5, "physiotherapy": .5, "fitness": .5}),
+    "director_of_football": ("Director of football", {"judging_player_ability": 1, "judging_player_potential": 1,
+                                                      "judging_staff_ability": 1.5, "people_management": 1}),
+    "loan_manager": ("Loan manager", {"judging_player_ability": 1, "judging_player_potential": 1, "people_management": 1}),
+}
+assert not any(STAFF_UNREAD & set(w) for _, w in STAFF_ROLES.values())
+
+
+def _staff_score_sql(weights):
+    total = sum(weights.values())
+    return f"round(({' + '.join(f'{w} * coalesce(attributes_{a}, 1)' for a, w in weights.items())}) / {total}, 1)"
+
+
+def load_staff(path, club_reps):
+    """staff table: one row per staff member with a score per STAFF_ROLES job and his reputation. The save gives staff
+    no reputation: an employed one takes his club's, a free agent the club reputation employed staff of his level
+    work at (quantile match on his best score), flagged as an estimate."""
+    scores = ", ".join(f"{_staff_score_sql(w)} AS sc_{k}" for k, (_, w) in STAFF_ROLES.items())
+    best = f"greatest({', '.join(f'sc_{k}' for k in STAFF_ROLES)})"
+    con().execute("CREATE OR REPLACE TEMP TABLE sn (id INT, name VARCHAR, code VARCHAR); CREATE OR REPLACE TEMP TABLE sr (club_uid BIGINT, rep DOUBLE)")
+    con().executemany("INSERT INTO sn VALUES (?, ?, ?)", [(k, n, c) for k, (n, c) in NATIONS.items()])
+    con().executemany("INSERT INTO sr VALUES (?, ?)", list(club_reps.items()))
+    con().execute(f"""CREATE OR REPLACE TABLE staff AS
+        WITH a AS (SELECT s.*, {scores} FROM read_csv_auto('{path}', sample_size=-1) s)
+        SELECT a.*, sn.name AS nationality, sn.code AS nationality_code, {best} AS best_score, sr.rep AS staff_reputation,
+               sr.rep IS NULL AS reputation_estimated, date_diff('month', DATE '{GAME_DATE}', contract_end) AS months_left
+        FROM a LEFT JOIN sn ON sn.id = a.nation_id LEFT JOIN sr ON sr.club_uid = a.club_uid""")
+    con().execute("DROP TABLE sn; DROP TABLE sr")
+    emp = np.array([r for (r,) in con().execute("SELECT staff_reputation FROM staff WHERE staff_reputation IS NOT NULL").fetchall()], float)
+    if len(emp):
+        rows = con().execute("""SELECT uid, percent_rank() OVER (ORDER BY best_score) FROM staff""").fetchall()
+        est = {u: float(np.quantile(emp, p)) for u, p in rows}
+        con().execute("CREATE OR REPLACE TEMP TABLE se (uid BIGINT, rep DOUBLE)")
+        con().executemany("INSERT INTO se VALUES (?, ?)", list(est.items()))
+        con().execute("""UPDATE staff SET staff_reputation = round(se.rep) FROM se
+                         WHERE se.uid = staff.uid AND staff.staff_reputation IS NULL""")
+        con().execute("DROP TABLE se")
+
+
+class StaffQuery(Realism):
+    role: str = "coach_attacking"
+    mode: str = "full"
+    fair_play: bool = False
+    free_only: bool = False
+    age_max: int | None = None
+    wage_max: int | None = None
+    search: str = ""
+    start: int = 0
+    end: int = 50
+
+    @field_validator("role")
+    @classmethod
+    def _role(cls, v):
+        if v not in STAFF_ROLES:
+            raise ValueError("unknown staff role")
+        return v
+
+
+STAFF_HIDDEN = ("ability_current", "ability_potential")  # FM never shows staff CA/PA: Full mode only
+
+
+@app.post("/api/staff")
+def staff(q: StaffQuery):
+    """Staff for one job, best first, outside the manager's club; with his own best at that job for comparison."""
+    if "staff" not in {t for (t,) in con().execute("SHOW TABLES").fetchall()}:
+        raise HTTPException(409, "this save was loaded before staff were read: load it again")
+    mode = _mode(q.mode, q.fair_play)
+    sc = f"sc_{q.role}"
+    own_uid = CLUB.get("club_uid") if CLUB else None
+    where, args = ["club_uid IS DISTINCT FROM ?"], [own_uid]
+    if own_uid is None:  # no managed club: NULL IS DISTINCT FROM NULL would drop every free agent
+        where, args = ["true"], []
+    if q.free_only:
+        where.append("free_agent")
+    if q.age_max is not None:
+        where.append("age <= ?"); args.append(q.age_max)
+    if q.wage_max is not None:
+        where.append("coalesce(wage, 0) <= ?"); args.append(q.wage_max)
+    if q.search.strip():
+        where.append("(name ILIKE ? OR club_name ILIKE ?)"); args += [f"%{q.search.strip()}%"] * 2
+    limits = q.limits(STAFF_WEIGHTS)
+    if q.realism != "off" and limits:
+        where.append("staff_reputation <= ?"); args.append(limits[q.realism])
+    w = " AND ".join(where)
+    total = con().execute(f"SELECT count(*) FROM staff WHERE {w}", args).fetchone()[0]
+    drop = f" EXCLUDE ({', '.join(STAFF_HIDDEN)})" if mode != "full" else ""
+    cur = con().execute(f"SELECT *{drop}, {sc} AS score FROM staff WHERE {w} ORDER BY {sc} DESC, uid "
+                        f"LIMIT {max(0, q.end - q.start)} OFFSET {max(0, q.start)}", args)
+    names = [d[0] for d in cur.description]
+    rows = []
+    for r in cur.fetchall():
+        row = dict(zip(names, r))
+        others = sorted(((k, row[f"sc_{k}"]) for k in STAFF_ROLES if k != q.role), key=lambda x: -x[1])[:2]
+        row["also_good"] = [{"role": k, "score": v} for k, v in others]
+        row["key_attributes"] = {a: max(1, round((row[f"attributes_{a}"] or 1) / 5)) for a in STAFF_ROLES[q.role][1]}
+        if limits:
+            rep = row["staff_reputation"]
+            row["realism_level"] = ("unknown" if rep is None else "realistic" if rep <= limits["realistic"]
+                                    else "ambitious" if rep <= limits["ambitious"] else "out_of_reach")
+        rows.append(row)
+    own = con().execute(f"SELECT name, {sc} FROM staff WHERE club_uid = ? ORDER BY {sc} DESC LIMIT 1",
+                        [own_uid if own_uid is not None else -1]).fetchone()
+    return _json({"rows": rows, "total": total, "limits": limits,
+                  "own_best": {"name": own[0], "score": own[1]} if own else None,
+                  "roles": [{"id": k, "label": l} for k, (l, _) in STAFF_ROLES.items()]})
 
 
 @app.get("/")

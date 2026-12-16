@@ -54,6 +54,7 @@ def test_realism_controls_persist_for_each_club(server):
             document.querySelectorAll('dialog[open]').forEach(d => d.close());
             CLUB = {club_uid: 123, recruitment_context: {club_reputation: 4000, league_reputation: 3000}};
             const el = document.createElement('section'); el.id = 'realismTest';
+            el.style.cssText = 'position: fixed; inset: 0 auto auto 0; z-index: 99; background: #000';  // above the empty grid
             el.innerHTML = realismControls(); document.body.append(el);
         }"""
         page.evaluate(mount)
@@ -63,7 +64,11 @@ def test_realism_controls_persist_for_each_club(server):
         panel.get_by_role('button', name='Realistic', exact=True).click()
         panel.get_by_label('Club reputation').fill('6.5')
         panel.get_by_label('Club reputation').press('Tab')
-        assert page.evaluate('realismSettings()') == {'realism': 'realistic', 'club_reputation': 6500, 'league_reputation': None}
+        assert page.evaluate('realismSettings()') == {'realism': 'realistic', 'club_reputation': 6500, 'league_reputation': None,
+                                                      'manager_reputation': None}
+        panel.get_by_label('Your reputation as a manager').fill('5.5')
+        panel.get_by_label('Your reputation as a manager').press('Tab')
+        assert page.evaluate('realismSettings().manager_reputation') == 5500
         page.reload()
         page.wait_for_function("typeof realismSettings === 'function'")
         page.evaluate(mount)
@@ -76,7 +81,7 @@ def test_realism_controls_persist_for_each_club(server):
         browser.close()
 
 
-def test_german_catalog_is_used_by_default(server):
+def test_german_catalog_follows_a_german_system(server):
     import json
     import re
     from pathlib import Path
@@ -92,9 +97,10 @@ def test_german_catalog_is_used_by_default(server):
     telemetry.set_consent(False)
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(channel='chrome')
-        page = browser.new_page()
+        page = browser.new_page(locale='de-DE')
         page.goto(server)
         assert page.locator('html').get_attribute('lang') == 'de'
+        assert page.evaluate('SET.cur') == 'EUR'
         load_button = page.locator('#loadBtn')
         assert load_button.get_attribute('aria-label') == 'Spielstand laden'
         assert load_button.get_attribute('title') == 'Spielstand laden'
@@ -108,6 +114,24 @@ def test_german_catalog_is_used_by_default(server):
         assert page.evaluate("[displayPos('GK'), displayPos('DC'), displayPos('AMC')]") == ['TW', 'IV', 'OM']
         assert page.evaluate("[t('Channel Forward'), t('Second Striker')]") == ['Halbraumstürmer', 'Zweiter Stürmer']
         assert page.evaluate("t(INTEREST_FILTER.rank)") == 'Vielversprechende zuerst'
+        assert page.evaluate("""() => [...Object.values(ATTR).flat().map(x => 'attributes_' + x),
+            ...PERS.map(x => 'personality_' + x)].filter(k =>
+                !Object.hasOwn(I18N, k.split('_').slice(1).map(w => w[0].toUpperCase() + w.slice(1)).join(' '))
+            )""") == []
+        assert page.evaluate("""() => ['attributes_first_touch', 'attributes_work_rate', 'attributes_command_of_area',
+            'attributes_handling', 'attributes_punching', 'personality_sportsmanship'].map(label)""") == [
+            'Ballannahme', 'Einsatzfreude', 'Strafraumbeherrschung', 'Halten', 'Fausttendenz', 'Fairplay']
+        assert page.evaluate("colDef('attributes_injury_proneness').headerTooltip") == 'Verletzungsanfälligkeit'
+        assert page.evaluate("""() => {
+            const el = document.createElement('div');
+            el.innerHTML = heatMap({stat_group: 'GK', attributes_handling: 14}, false, false);
+            return [el.querySelector('[data-n]').dataset.n, el.querySelector('.hm-c [aria-hidden]').textContent];
+        }""") == ['Halten', 'Hal']
+        assert page.evaluate("""() => {
+            const el = document.createElement('div');
+            el.innerHTML = heatMap({stat_group: 'GK', attributes_handling: 14}, false, false, false, true);
+            return el.querySelector('.hm-names .hm-c').textContent;
+        }""") == 'Halten14'
         browser.close()
 
 

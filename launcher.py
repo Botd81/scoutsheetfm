@@ -4,17 +4,43 @@ from datadir import data_dir
 
 PORT = 8765  # fixed: the page keeps shortlist/searches in localStorage, which is per origin (port included)
 
+def system_language() -> str:
+    """Two-letter language of the user's system: the splash and the move dialog show before the page can ask."""
+    try:
+        if sys.platform == "darwin":
+            from Foundation import NSLocale
+            return str(NSLocale.preferredLanguages()[0])[:2].lower()
+        import locale
+        return (locale.getlocale()[0] or "en")[:2].lower()
+    except Exception:
+        return "en"
+
+
+GERMAN = system_language() == "de"
+TEXT = {  # (German, English)
+    "starting": ("ScoutSheet startet…<br>Beim ersten Start nach der Installation oder einem Update prüft dein Computer die App. "
+                 "Das dauert ein paar Sekunden länger.",
+                 "Starting…<br>The first launch after an install or an update takes a few more seconds while your computer checks the app."),
+    "failed": ("ScoutSheet konnte nicht gestartet werden. Schließe das Fenster und öffne die App erneut.",
+               "ScoutSheet could not start. Close this window and open it again."),
+    "move": ("ScoutSheet in den Ordner „Programme“ verschieben?", "Move ScoutSheet to the Applications folder?"),
+    "move_why": ("Dort kann ScoutSheet Updates automatisch installieren.", "Updates install automatically from there."),
+    "later": ("Später", "Not now"),
+    "move_ok": ("In „Programme“ verschieben", "Move to Applications"),
+}
+T = {k: v[0] if GERMAN else v[1] for k, v in TEXT.items()}
+
 # Shown at once while the server starts. On the first launch of a new build (install, update) macOS checks every
 # library the first time it loads: importing DuckDB, numpy and the rest then takes 10+ s instead of under one.
-SPLASH = """<!doctype html><html lang="de"><meta charset="utf-8"><style>
+SPLASH = """<!doctype html><html lang="LANG"><meta charset="utf-8"><style>
 html,body{height:100%;margin:0;background:#0b0f13;color:#e6edf3;font:15px system-ui,sans-serif}
 body{display:grid;place-content:center;gap:14px;text-align:center}
 b{font-size:22px;letter-spacing:.04em}p{margin:0;color:#8b98a5;max-width:380px;line-height:1.5}
 i{display:block;width:180px;height:3px;margin:6px auto 0;border-radius:3px;background:#222d38;overflow:hidden;position:relative}
 i:after{content:"";position:absolute;inset:0;width:40%;background:#4aa3ff;animation:s 1.2s ease-in-out infinite}
 @keyframes s{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-</style><b>SCOUTSHEET</b><i></i><p>ScoutSheet startet…<br>Beim ersten Start nach der Installation oder einem Update prüft der Computer die App. Das kann etwas länger dauern.</p>"""
-FAILED = SPLASH.split("<i>")[0] + "<p>ScoutSheet konnte nicht gestartet werden. Schließe das Fenster und öffne die App erneut.</p>"
+</style><b>SCOUTSHEET</b><i></i><p>STARTING</p>""".replace("LANG", "de" if GERMAN else "en").replace("STARTING", T["starting"])
+FAILED = SPLASH.split("<i>")[0] + f"<p>{T['failed']}</p>"
 
 
 def is_scout(port) -> bool:
@@ -112,11 +138,11 @@ def offer_move():
     if not app or app.parent in (Path("/Applications"), Path.home() / "Applications") or asked.exists():
         return False
     asked.touch()
-    r = subprocess.run(["osascript", "-e", 'button returned of (display dialog "ScoutSheet in den Ordner „Programme“ '
-                        'verschieben?" & return & return & "Dort kann ScoutSheet Updates automatisch installieren." buttons '
-                        '{"Später", "In Programme verschieben"} default button 2 with title "ScoutSheet" with icon note)'],
+    r = subprocess.run(["osascript", "-e", f'button returned of (display dialog "{T["move"]}" & return & return & '
+                        f'"{T["move_why"]}" buttons {{"{T["later"]}", "{T["move_ok"]}"}} default button 2 '
+                        'with title "ScoutSheet" with icon note)'],
                        capture_output=True, text=True)
-    if r.stdout.strip() != "In Programme verschieben":
+    if r.stdout.strip() != T["move_ok"]:
         return False
     dest = Path("/Applications") / app.name
     tmp, old = dest.with_name(".ScoutSheet-new.app"), dest.with_name(".ScoutSheet-old.app")

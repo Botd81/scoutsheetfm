@@ -2,8 +2,8 @@
 
 # ⚽ ScoutSheet
 
-This fork fixes FM27 save imports by updating `fmsave` to 0.18.5 (including the
-27.2.0 stadium layout fix), accepting exports without matching leagues, and
+This fork fixes FM27 save imports by updating `fmsave` to 0.18.6 (including the
+27.2.0 and 27.2.1 stadium layout fixes), accepting exports without matching leagues, and
 handling price models with no estimates. Download links below point to upstream
 releases; build this fork using the developer instructions below.
 
@@ -37,12 +37,28 @@ a 0–10 scale, remembered for the club, and reset with **Use save values**.
 
 This is a configurable heuristic, not FM's player-interest calculation. The
 reference is 75% club and 25% league reputation; with only one available value it
-uses that value. Realistic permits player reputation up to reference +1.0,
-Ambitious up to +2.5. Free agents get another +0.5. Current player reputation is
-used first, with world/home reputation as fallbacks. Missing player or reference
-values leave candidates visible with an Unknown label. Existing budget, wage,
-age, search criteria, and sporting rankings still apply. The player's current
-club reputation is not a hard restriction, so prospects at big clubs can qualify.
+uses that value. Your own reputation as a manager is not in the save: enter it
+(0–10) and the player reference becomes 60% club, 20% league, 20% manager.
+Realistic permits player reputation up to reference +1.0, Ambitious up to +2.5.
+Free agents get another +0.5. Current player reputation is used first, with
+world/home reputation as fallbacks. Missing player or reference values leave
+candidates visible with an Unknown label. Existing budget, wage, age, search
+criteria, and sporting rankings still apply. On My Club the player's current club
+reputation is not a hard restriction, so prospects at big clubs can qualify.
+
+The same setting drives **Reachable** in the Scout and Deal Finder bar. There a
+player aged 21 or under counts at least at his owning club's reputation minus 1.0:
+a youngster has no reputation of his own yet, and his club decides.
+
+- **Youth index:** U19, U23 and reserve games (600+ minutes) scored like the
+  Moneyball performance index, against same-age players at the same position,
+  plus the level of the club. Lists: Youth performers, Ready to break through.
+- **Staff:** coaches, scouts, analysts and medical staff ranked for one job by the
+  attributes FM shows for it, with your best at that job for comparison. Staff
+  have no reputation in the save: employed staff count at their club's, free
+  agents at an estimate. The manager weighs 40% for staff (club 45%, league 15%).
+  fmsave 0.18.6 cannot read adaptability, authority, working with youngsters and
+  negotiating from FM27 saves yet; they are left out.
 
 - **Your weak spots:** ScoutSheet rates every position in your team and shows the weakest first. Click one for the players who would make it better, with what they cost.
 - **Player profile:** where he plays, what he's good at, how he compares with players in his position, and in Moneyball, how well his season stats fit each role. Stats, price, contract and similar players are one tab away.

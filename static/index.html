@@ -97,7 +97,7 @@ body.mode-fair { --mode: var(--good); } body.mode-moneyball { --mode: var(--gold
 .wage-hi { color: var(--warn); font-weight: 700; }
 .wage-hi { color: var(--warn); font-weight: 700; }
 /* ---------- Page visibility ---------- */
-body[data-page="club"] .only-grid, body[data-page="offers"] .only-grid, body[data-page="player"] .only-grid, body:not([data-page="player"]) .only-player,body:not([data-page="scout"]) .only-scout, body:not([data-page="deals"]) .only-deals, body:not([data-page="club"]) .only-club, body:not([data-page="offers"]) .only-offers { display: none !important; }
+body[data-page="club"] .only-grid, body[data-page="offers"] .only-grid, body[data-page="staff"] .only-grid, body:not([data-page="staff"]) .only-staff, body[data-page="player"] .only-grid, body:not([data-page="player"]) .only-player,body:not([data-page="scout"]) .only-scout, body:not([data-page="deals"]) .only-deals, body:not([data-page="club"]) .only-club, body:not([data-page="offers"]) .only-offers { display: none !important; }
 body[data-page="club"] #gender { display: none; }
 .crit[hidden] { display: none !important; }
 body.no-deals[data-page="deals"] #grid { display: none; }
@@ -483,6 +483,9 @@ details[open] summary::before { content: "−"; }
 .pp-card .hm { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
 .pp-card .hm-c span { font-size: 11px; }
 .pp-card .hm-g { grid-template-columns: 1fr 1fr; gap: 3px; } .pp-card .hm-c { padding: 3px 6px; } .pp-card .hm-c b { font-size: 13px; } .pp-card .hm h4 { margin: 0 0 4px; } .pp-card .hm-g + h4 { margin-top: 8px; }
+.pp-card .hm.hm-names { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.pp-card .hm-names .hm-g { grid-template-columns: minmax(0, 1fr); }
+.pp-card .hm-names .hm-c span { white-space: normal; overflow-wrap: anywhere; }
 /* Fair play */
 .rl-chip { cursor: pointer; } .rl-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--mode); color: var(--text); } .rl-chip:focus-visible { outline: 2px solid var(--accent); }
 .rl-pick select { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font: 600 13px var(--f-body); }
@@ -796,7 +799,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .club-head { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--bg2); flex-wrap: wrap; }
 .club-head h1 { margin: 0; font: 700 28px/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
 .club-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-.club-head .ctrls { margin-left: auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.club-head .ctrls { margin-left: auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; }  /* fill the row: the tactic cards sit side by side */
 .club-head > *, .club-head .ctrls > * { min-width: 0; max-width: 100%; }
 .club-head .sub { overflow-wrap: anywhere; }
 /* My Club caps (budget, wage, age): Edit search's slider tiles shrunk to the header row. Fill = the cap, hatch = priced out,
@@ -918,7 +921,7 @@ dialog::backdrop { background: rgba(3,6,9,.6); backdrop-filter: blur(2px); }
 .alt, .tgt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); }
 .tgt { cursor: pointer; } .tgt:hover, .tgt:focus-within { background: var(--bg2); }
 .tgt { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
-.target-interest { width: fit-content; max-width: 100%; margin-top: 5px; font-size: 11px; }
+.target-interest { width: fit-content; max-width: 100%; margin-left: auto; height: 26px; padding: 0 8px; font-size: 11px; }
 .tgt .rk { font: 600 11px var(--f-mono); color: var(--muted); margin-right: 4px; }
 .tgt .fc { display: grid; place-items: center; align-content: center; width: 40px; height: 38px; border-radius: 9px; border: 2px solid var(--c); font: 700 15px/1 var(--f-mono); color: var(--c); background: transparent; cursor: pointer; }
 .target-signals { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 11px; }
@@ -1354,6 +1357,12 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 .ac-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px; }
 .ac-item.on, .ac-item:hover { background: var(--accent-soft); }
 .ac-item span { font-size: 12px; color: var(--muted); }
+.st-list { display: grid; gap: 10px; }
+.st-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.st-row h3 { margin: 0; font: 700 17px/1.2 var(--f-display); }
+.st-row .st-score { text-align: right; font: 700 22px/1 var(--f-display); } .st-row .st-score small { display: block; font: 500 11.5px/1.3 var(--f-body, inherit); color: var(--text2); }
+.st-row .st-attrs, .st-row .st-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.st-own { margin: 0 0 12px; }
 .of-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
 .of-card h3 { margin: 0; font: 700 24px/1.1 var(--f-display); }
 .of-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -1400,6 +1409,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
 #loadBtn svg { width: 22px; height: 22px; }
 #loadBtn .spin, #loadBtn:disabled svg { display: none; }
 #loadBtn:disabled .spin { display: block; }
+#loadBtn .pct { display: none; font: 600 12px var(--f-mono); } #loadBtn:disabled { width: auto; gap: 6px; padding: 0 10px; } #loadBtn:disabled .pct:not(:empty) { display: inline; }  /* the load progress stays readable */
 /* The header steps follow the width left after the app zoom (--appz), not the screen's: a 16" MacBook (1728 px)
    is zoomed 1.14x and lays out in 1512 px. fitZoom sets .lw-1720 / .lw-1560 / .lw-1400 on <html>. */
 :where(.lw-1720) .nav kbd { display: none; }
@@ -1432,7 +1442,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   /* the page scrolls: the grid keeps most of the screen, the other pages take their natural height */
   html, body { height: auto; } body { min-height: 100%; }
   .main { flex: none; height: 88vh; height: 88dvh; }
-  body:is([data-page="player"], [data-page="club"], [data-page="offers"]) .main { height: auto; }
+  body:is([data-page="player"], [data-page="club"], [data-page="offers"], [data-page="staff"]) .main { height: auto; }
   .pp { overflow: visible; }
   .es-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .es-rail { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 10px; } .es-rail p { flex-basis: 100%; margin: 0; padding: 2px 10px; }
@@ -1462,6 +1472,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
     <button data-page="deals">Deal Finder <kbd>2</kbd></button>
     <button data-page="club">My Club <kbd>3</kbd></button>
     <button data-page="offers">Offers <kbd>4</kbd></button>
+    <button data-page="staff">Staff <kbd>5</kbd></button>
   </nav>
   <div class="search">
     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -1482,7 +1493,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   <button id="setBtn" class="icon-btn" aria-label="Settings" title="Settings"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
   <button id="loadBtn" class="btn primary" type="button" aria-label="Load save" title="Load save" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-    <span class="spin" aria-hidden="true"></span>
+    <span class="spin" aria-hidden="true"></span><span class="pct" aria-hidden="true"></span>
   </button>
   <input id="file" type="file" accept=".fm" hidden>
   <div id="progress" class="progress" aria-hidden="true"></div>
@@ -1494,6 +1505,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   <div id="positions" class="chips" role="group" aria-label="Positions"></div>
   <span class="fld">Age <input data-q="age_min" class="qf" type="text" inputmode="numeric" maxlength="2" placeholder="min" aria-label="Age min, 14 to 45"> – <input data-q="age_max" class="qf" type="text" inputmode="numeric" maxlength="2" placeholder="max" aria-label="Age max, 14 to 45"></span>
   <span id="valCap"></span>
+  <span id="realismQuick"></span>
   <button id="esBtn" class="btn es-btn" aria-haspopup="dialog" title="All search criteria (e)">
     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Edit search <span id="esCount" class="count"></span></button>
   <button id="reset" class="link">Reset</button>
@@ -1524,6 +1536,7 @@ dialog.es.set { width: min(660px, calc(100vw - 32px)); height: auto; max-height:
   <div id="dealsMissing" class="panel-msg only-deals"></div>
   <div id="club" class="club only-club"></div>
   <div id="offers" class="offers only-offers"></div>
+  <div id="staff" class="offers only-staff"></div>
   <div id="player" class="pp only-player"></div>
 </main>
 
@@ -1655,7 +1668,7 @@ const ATTR = {
   goalkeeping: ['aerial_reach','command_of_area','communication','eccentricity','handling','kicking','one_on_ones','punching','reflexes','rushing_out','throwing'],
   hidden: ['consistency','important_matches','injury_proneness','dirtiness','versatility'],
 };
-// FM's own attribute abbreviations.
+// English FM attribute abbreviations.
 const ABBR = { acceleration: 'Acc', aggression: 'Agg', agility: 'Agi', anticipation: 'Ant', balance: 'Bal', bravery: 'Bra', composure: 'Cmp', concentration: 'Cnt',
   corners: 'Cor', crossing: 'Cro', decisions: 'Dec', determination: 'Det', dribbling: 'Dri', finishing: 'Fin', first_touch: 'Fir', flair: 'Fla', free_kick_taking: 'Fre',
   heading: 'Hea', jumping_reach: 'Jum', leadership: 'Ldr', long_shots: 'Lon', long_throws: 'L Th', marking: 'Mar', natural_fitness: 'Nat', off_the_ball: 'OtB',
@@ -1663,6 +1676,16 @@ const ABBR = { acceleration: 'Acc', aggression: 'Agg', agility: 'Agi', anticipat
   vision: 'Vis', work_rate: 'Wor', aerial_reach: 'Aer', command_of_area: 'Cmd', communication: 'Com', eccentricity: 'Ecc', handling: 'Han', kicking: 'Kic',
   one_on_ones: '1v1', punching: 'Pun', reflexes: 'Ref', rushing_out: 'TRO', throwing: 'Thr', consistency: 'Con', important_matches: 'Imp', injury_proneness: 'Inj',
   dirtiness: 'Dirt', versatility: 'Vers' };
+const ABBR_DE = { acceleration: 'Ant', aggression: 'Agr', agility: 'Bew', anticipation: 'Atz', balance: 'Bal',
+  bravery: 'Mut', composure: 'Nrv', concentration: 'Kon', corners: 'Eck', crossing: 'Fln', decisions: 'Ent',
+  determination: 'Zst', dribbling: 'Dri', finishing: 'Abs', first_touch: 'Ban', flair: 'Fla', free_kick_taking: 'Frs',
+  heading: 'Kpf', jumping_reach: 'Spr', leadership: 'Füh', long_shots: 'Wei', long_throws: 'Ein', marking: 'Dck',
+  natural_fitness: 'Fit', off_the_ball: 'OB', pace: 'Schn', passing: 'Pas', penalty_taking: 'Elf',
+  positioning: 'Stl', stamina: 'Aus', strength: 'Kra', tackling: 'Tac', teamwork: 'Twk', technique: 'Tec',
+  vision: 'Übs', work_rate: 'Efr', aerial_reach: 'Luf', command_of_area: 'Str', communication: 'Kom',
+  eccentricity: 'Exz', handling: 'Hal', kicking: 'Abst', one_on_ones: '1:1', punching: 'Fau', reflexes: 'Ref',
+  rushing_out: 'Her', throwing: 'Abw', consistency: 'Knz', important_matches: 'WSp', injury_proneness: 'Ver',
+  dirtiness: 'Uns', versatility: 'Vls' };
 const SEASON = [['s_apps','Apps'],['s_minutes','Mins'],['s_avg_rating','Rating'],['s_goals','Gls'],['s_assists','Ast'],
   ['s_expected_goals','xG'],['s_expected_assists','xA'],['s_goals_p90','Gls/90'],['s_xg_p90','xG/90'],['s_assists_p90','Ast/90'],['s_shots','Shots'],
   ['s_shots_on_target','On tgt'],['s_passes_attempted','Pas att'],['s_passes_completed','Pas cmp'],['s_pass_pct','Pas %'],
@@ -1722,9 +1745,10 @@ const PERIODS = { w: ['/w', 1], m: ['/m', 52 / 12], y: ['/y', 52] };
 // Settings dialog choices, per browser: [default, allowed values]. A change reloads the page so every label re-renders.
 const SETTINGS = { cur: ['GBP', Object.keys(CURRENCIES)], per: ['w', Object.keys(PERIODS)], height: ['cm', ['cm', 'ftin']],
   nat: ['flag', ['flag', 'name']], density: ['comfy', ['comfy', 'compact']], updates: ['on', ['on', 'off']],
-  lang: ['de', ['de', 'en', 'fr', 'es', 'pt']] };
+  lang: [(l => ['de', 'fr', 'es', 'pt'].includes(l) ? l : 'en')((navigator.language || 'en').slice(0, 2).toLowerCase()), ['de', 'en', 'fr', 'es', 'pt']] };
 const SET = {};
 for (const [k, [def, ok]] of Object.entries(SETTINGS)) { let v = null; try { v = localStorage.getItem('fm26_' + k); } catch {} SET[k] = ok.includes(v) ? v : def; }
+try { if (SET.lang === 'de' && !localStorage.getItem('fm26_cur')) SET.cur = 'EUR'; } catch {}  // German players think in euros
 const CUR = SET.cur, PER = SET.per;
 // ---------- Languages ----------
 // One dictionary per language, English source text -> translation (static/i18n/<lang>.json); English is the fallback.
@@ -1818,9 +1842,14 @@ const LABELS = { ability_current: 'CA', ability_potential: 'PA', pa_gap: 'Gap', 
   deal_attributes: 'Attr. deal', deal_form: 'Form deal', deal_stats: 'Perf. deal', deal_score: 'Blend deal',
   contract_wage: 'Wage' + PERIODS[PER][0], transfer_value: 'Value', fair_fee: 'Fair value', fair_wage: 'Fair wage',
   fair_fee_ability: 'Fair value', fair_fee_attributes: 'Fair value', fair_fee_form: 'Fair value', fair_fee_stats: 'Fair value',
-  fair_wage_ability: 'Fair wage', fair_wage_attributes: 'Fair wage', fair_wage_form: 'Fair wage', fair_wage_stats: 'Fair wage', stat_score: 'Performance', key_attrs: 'Key attributes', key_stats: 'Key stats (per 90)', ...Object.fromEntries(SEASON), ...Object.fromEntries(P90_EXTRA), owner_club_reputation: 'Owner club rep.', attr_avg: 'Avg attribute' };
-const label = c => LABELS[c] || (c.startsWith('srole_') ? label(c.slice(1)) + ' (stats)' : null) || c.replace(/^(attributes|personality|role|positions)_/, '').replaceAll('_', ' ').replace(/\b\w/g, m => m.toUpperCase());
-const short = c => c.startsWith('attributes_') ? ABBR[c.slice(11)] || label(c) : label(c);
+  fair_wage_ability: 'Fair wage', fair_wage_attributes: 'Fair wage', fair_wage_form: 'Fair wage', fair_wage_stats: 'Fair wage', stat_score: 'Performance', key_attrs: 'Key attributes', key_stats: 'Key stats (per 90)', ...Object.fromEntries(SEASON), ...Object.fromEntries(P90_EXTRA), owner_club_reputation: 'Owner club rep.', attr_avg: 'Avg attribute',
+  youth_score: 'Youth index', y_minutes: 'Youth mins', y_apps: 'Youth apps', y_goals: 'Youth gls', y_assists: 'Youth ast', y_avg_rating: 'Youth rating' };
+const label = c => {
+  const name = LABELS[c] || (c.startsWith('srole_') ? label(c.slice(1)) + ' (stats)' : null)
+    || c.replace(/^(attributes|personality|role|positions)_/, '').replaceAll('_', ' ').replace(/\b\w/g, m => m.toUpperCase());
+  return LANG === 'de' && /^(attributes|personality)_/.test(c) ? t(name) : name;
+};
+const short = c => c.startsWith('attributes_') ? (LANG === 'de' ? ABBR_DE : ABBR)[c.slice(11)] || label(c) : label(c);
 const tier = (v, bad) => { if (v == null) return ''; const t = v <= 5 ? 1 : v <= 10 ? 2 : v <= 15 ? 3 : 4; return 'a' + (bad ? 5 - t : t); };
 const C = { good: '#3fd98a', ok: '#c3d651', warn: '#f2b84b', orange: '#f08a4b', bad: '#ff6f6f', muted: '#8796a5', accent: '#4aa3ff', gold: '#f5c542' };
 const abilityColor = v => v >= 160 ? C.good : v >= 130 ? C.ok : v >= 100 ? C.warn : v >= 70 ? C.orange : C.bad;
@@ -1904,7 +1933,8 @@ function keyAttrs(d, n = 5) {
   if (!d || MODE === 'moneyball') return '';
   const list = (META.role_attributes && META.role_attributes[d.best_role]) || KEY[groupOf(d)] || [];
   return `<div class="kchips">${list.slice(0, n).map(a => { const v = d['attributes_' + a];
-    return `<span class="ac" title="${label('attributes_' + a)}${d.best_role ? ', key for ' + esc(label('role_' + d.best_role)) : ''}">${ABBR[a] || a.slice(0, 3)}<b class="${tier(v)}">${v ?? 'n/a'}</b></span>`; }).join('')}</div>`;
+    const key = 'attributes_' + a, caption = d.best_role ? t('{a}, key for {b}', { a: label(key), b: t(label('role_' + d.best_role)) }) : label(key);
+    return `<span class="ac" title="${esc(caption)}"><span data-no-i18n>${esc(short(key))}</span><b class="${tier(v)}">${v ?? 'n/a'}</b></span>`; }).join('')}</div>`;
 }
 function keyStats(d, n = 4) {
   if (!d) return '';
@@ -1967,6 +1997,14 @@ async function copyText(text) {
   }
   toast(`Copied “${text}”`, 'good', 1600);
 }
+// Some saves (FM builds fmsave cannot fully read yet) have no league tables: leagues and league reputation are missing.
+const NO_LEAGUES = 'This save has no readable league tables, so league filters and league reputation are missing. Countries still work.';
+function leagueNotice() {
+  if ((META.leagues || []).length) return;
+  const key = 'fm26_no_leagues:' + (META.save || '');
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch {}
+  toast(NO_LEAGUES, 'bad', 9000);
+}
 function toast(msg, kind = '', ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast on ' + kind;
   clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.remove('on'), ms);
@@ -2009,9 +2047,15 @@ function colDef(c) {
   if (c === 'months_left') Object.assign(d, { width: 112, cellRenderer: p => p.value == null ? '' : `<span class="mono" style="${p.value <= 6 ? 'color:var(--bad);font-weight:700' : p.value <= 12 ? 'color:var(--orange)' : ''}">${p.value}</span>` });
   if (c === 'age' || c === 'height_cm') Object.assign(d, { width: 84, cellClass: 'mono' });
   if (c === 'height_cm') d.valueFormatter = p => p.value == null ? '' : height(p.value);
-  if (c.startsWith('attributes_') || c.startsWith('personality_')) Object.assign(d, { cellClass: p => 'mono ' + tier(p.value, BAD.has(c)) });
+  if (c.startsWith('attributes_') || c.startsWith('personality_')) Object.assign(d, {
+    cellClass: p => 'mono ' + tier(p.value, BAD.has(c)),
+    headerTooltip: d.headerName,
+    ...(LANG === 'de' ? { width: 106, wrapHeaderText: true, autoHeaderHeight: true } : {}),
+  });
   if (c.startsWith('role_')) Object.assign(d, { width: 112, cellRenderer: p => p.value == null ? '' : `<span class="mono" style="color:${scoreColor(p.value)};font-weight:700">${p.value.toFixed(0)}</span>` });
-  if (c.startsWith('s_')) Object.assign(d, { width: 80, cellClass: 'mono' });
+  if (c.startsWith('s_') || c.startsWith('y_')) Object.assign(d, { width: 80, cellClass: 'mono' });
+  if (c === 'youth_score') Object.assign(d, { width: 124, headerTooltip: 'Youth index 0–100: the performance index over U19, U23 and reserve games (600+ min), against same-age players at his position, plus club level', cellRenderer: p => p.data ? perfBar(p.value) : '' });
+  if (c === 'y_avg_rating') d.cellRenderer = p => p.value == null ? '' : `<span class="mono" style="font-weight:700;color:${ratingColor(p.value)}">${p.value.toFixed(2)}</span>`;
   if (c === 's_avg_rating') d.cellRenderer = p => p.value == null ? '' : `<span class="mono" style="font-weight:700;color:${ratingColor(p.value)}">${p.value.toFixed(2)}</span>`;
   if (c.startsWith('deal_')) Object.assign(d, { width: 142, cellRenderer: p => p.value == null ? '' : st.page === 'deals' && lens().deal === c ? dealBadge(p.value)
     : `<span class="mini" style="color:${dealColor(p.value)}">${pctTxt(p.value)}</span>` });
@@ -2029,7 +2073,7 @@ function query(extra = {}, f = F) {
   Object.entries(f.min).forEach(([c, v]) => { if (!hid(c)) filters[c] = num('greaterThanOrEqual', v); });
   Object.entries(f.max).forEach(([c, v]) => { if (hid(c)) return;  // a min and a max on one column (height) must both apply
     filters[c] = f.min[c] != null ? { ...num('inRange', f.min[c]), filterTo: v } : num('lessThanOrEqual', v); });
-  return { search: $('#search').value.trim(),
+  return { ...realismSettings(), search: $('#search').value.trim(),
     preset: deals ? lens().preset : st.preset && st.preset !== '__shortlist' ? st.preset : null,
     shortlist: !deals && st.preset === '__shortlist' ? [...shortlist] : null,
     positions: f.positions, age: f.age_min != null && f.age_max != null && f.age_min > f.age_max ? [f.age_max, f.age_min] : [f.age_min, f.age_max],  /* 25-18 = 18-25 */ value_max: f.value_max, wage_max: f.wage_max,
@@ -2100,6 +2144,7 @@ function setPage(p) {
   if (p === 'player') { renderProfile(); return; }
   if (p === 'club') { loadClub(); return; }
   if (p === 'offers') { renderOffers(); return; }
+  if (p === 'staff') { renderStaff(); return; }
   if (p === 'deals') { renderLenses(); if (!dealsAvailable()) return; }
   applyColumns(); clearSort(); renderSummary(); refresh();
 }
@@ -2169,7 +2214,7 @@ function renderLists() {
     + ids.map(id => chip(id, esc(META.presets.find(p => p.id === id).label))).join('');
 }
 function renderViews() {
-  const names = { overview: 'Overview', technical: 'Tech', mental: 'Mental', physical: 'Physical', goalkeeping: 'GK', hidden: 'Hidden', season: 'Season', roles: 'Roles', contract: 'Contract' };
+  const names = { overview: 'Overview', technical: 'Tech', mental: 'Mental', physical: 'Physical', goalkeeping: 'GK', hidden: 'Hidden', season: 'Season', roles: 'Roles', contract: 'Contract', youth: 'Youth' };
   $('#views').innerHTML = Object.keys(VIEWS).filter(v => v === 'overview' || VIEWS[v].filter(c => !hid(c)).length > 1).map(v => `<button data-view="${v}" aria-pressed="${st.view === v}">${names[v] || v}</button>`).join('');
 }
 function renderLenses() {
@@ -2347,14 +2392,18 @@ function pitchMap(p) {
     <div class="legend" aria-hidden="true">${FAMIL.map(([, n, c]) => `<span class="tag"><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
 }
 const PERS_SHORT = { adaptability: 'Adapt', ambition: 'Amb', loyalty: 'Loyal', pressure: 'Press', professionalism: 'Prof', sportsmanship: 'Sport', temperament: 'Temp', controversy: 'Contr' };
-function heatMap(p, pers = true, hidden = true, traits = false) {
+const PERS_SHORT_DE = { adaptability: 'Anp', ambition: 'Ehr', loyalty: 'Loy', pressure: 'Drk', professionalism: 'Pro', sportsmanship: 'Fair', temperament: 'Tmp', controversy: 'Stl' };
+function heatMap(p, pers = true, hidden = true, traits = false, fullNames = false) {
   // Columns of groups; in Full the hidden attributes sit under Physical so the map stays three columns wide.
   const H = MODE === 'full' && hidden, SP = ['corners', 'free_kick_taking', 'penalty_taking', 'long_throws'];
   const tr = traits ? (p.traits || '').split(';').filter(t => t && t !== 'unknown') : [];
   const cols = [groupOf(p) === 'GK' ? [['Goalkeeping', ATTR.goalkeeping]] : [['Technical', ATTR.technical.filter(k => !SP.includes(k))], ['Set pieces', SP]], [['Mental', ATTR.mental]],
     [['Physical', ATTR.physical], ...(H ? [['Hidden', ATTR.hidden]] : [])], ...(H && pers ? [[['Personality', PERS, 'personality_']]] : [])];
-  return `<div class="hm">${cols.map((col, i) => `<div>${col.map(([t, keys, pre = 'attributes_']) => `<h4>${t}</h4><div class="hm-g">${keys.filter(k => p[pre + k] != null).map(k => { const c = pre + k, v = p[c];
-    return `<div class="hm-c ${tier(v, BAD.has(c))}" data-n="${esc(label(c))}"><span aria-hidden="true">${pre === 'attributes_' ? ABBR[k] : PERS_SHORT[k]}</span><span class="sr">${esc(label(c))}</span><b>${v}</b></div>`; }).join('')}</div>`).join('')}${i === 2 && traits ? `<h4>Traits</h4>${tr.length ? `<div class="tags hm-tr">${tr.map(t => `<span class="tag">${esc(label(t))}</span>`).join('')}</div>` : '<p class="note" style="margin:0">No player traits.</p>'}` : ''}</div>`).join('')}</div>`;
+  return `<div class="hm${fullNames ? ' hm-names' : ''}">${cols.map((col, i) => `<div>${col.map(([t, keys, pre = 'attributes_']) => `<h4>${t}</h4><div class="hm-g">${keys.filter(k => p[pre + k] != null).map(k => {
+    const c = pre + k, v = p[c], name = esc(label(c));
+    const abbr = pre === 'attributes_' ? short(c) : (LANG === 'de' ? PERS_SHORT_DE : PERS_SHORT)[k];
+    return `<div class="hm-c ${tier(v, BAD.has(c))}"${fullNames ? '' : ` data-n="${name}"`}>${fullNames ? `<span>${name}</span>`
+      : `<span aria-hidden="true" data-no-i18n>${esc(abbr)}</span><span class="sr">${name}</span>`}<b>${v}</b></div>`; }).join('')}</div>`).join('')}${i === 2 && traits ? `<h4>Traits</h4>${tr.length ? `<div class="tags hm-tr">${tr.map(t => `<span class="tag">${esc(label(t))}</span>`).join('')}</div>` : '<p class="note" style="margin:0">No player traits.</p>'}` : ''}</div>`).join('')}</div>`;
 }
 // Asking value against the fair value and the spread of the per-lens fair values (fair prices on only).
 function priceBar(p) {
@@ -2496,7 +2545,7 @@ const h3i = (ic, t, small = '') => `<h3>${ppIcon(ic)}<span class="h3l">${t}</spa
 const PP_SIDE_L = { club: 'Club & registrations', traits: 'Reputation', apx: 'Ability vs price', similar: 'Similar', attrs: 'Attributes', table: 'Every stat', map: 'Price map', price: 'Price', contract: 'Contract', clauses: 'Clauses & bonuses', season: 'Season', position: 'Position', stats: 'All stats', profile: 'Radar' };
 const rg = (lbl, f, color, txt, aria, ghost) => `<div class="pp-rg">${ring(f, color, txt, aria, ghost)}<small aria-hidden="true">${lbl}</small></div>`;
 const sev = (v, bad) => v == null ? C.muted : scoreColor((bad ? 21 - v : v) * 5);  // 1-20 attribute colour, inverted for "bad" attributes
-const fbar = (name, v, f, c, sub, tick, tt) => `<div class="fb" title="${esc(tt || `${name} ${v}`)}"><span>${name}${sub ? ` <small>${sub}</small>` : ''}</span><i>${tick != null ? `<em style="left:${pctW(tick)}"></em>` : ''}<i style="width:${pctW(f)};background:${c}"></i></i><b style="color:${c}">${v}</b></div>`;
+const fbar = (name, v, f, c, sub, tick, tt) => `<div class="fb" title="${esc(tt || `${t(name)} ${v}`)}"><span>${name}${sub ? ` <small>${sub}</small>` : ''}</span><i>${tick != null ? `<em style="left:${pctW(tick)}"></em>` : ''}<i style="width:${pctW(f)};background:${c}"></i></i><b style="color:${c}">${v}</b></div>`;
 
 // Where his CA and PA rank in the save (same position, then same age +-1) and the values of players with similar CA.
 async function ppAbility(p, grp) {
@@ -2753,7 +2802,7 @@ function secRole() {
     ${roleSelect(roles, role, p)}
     <div class="rl-top">${ring(sc / 100, scoreColor(sc), sc.toFixed(0), `${label('role_' + role)} fit ${sc.toFixed(0)} of 100`)}
       <div><b>${label('role_' + role)}</b><span>meets <b style="color:${meets >= vals.length / 2 ? C.good : C.warn}">${meets} of ${vals.length}</b> key attributes at 15+</span>
-        <span>${gaps.length ? 'Gaps: ' + gaps.slice(0, 3).map(([k, x]) => `${label(k)} ${x}`).join(', ') : 'No key attribute under 12'}</span>
+        <span>${gaps.length ? 'Gaps: ' + gaps.slice(0, 3).map(([k, x]) => `${label('attributes_' + k)} ${x}`).join(', ') : 'No key attribute under 12'}</span>
         ${(() => { const xs = (ppx.bench?.pool || []).map(r => r['role_' + role]).filter(x => x != null); if (xs.length < 20) return ''; const pc = pctOf(xs, sc); return `<span>Fit above <b style="color:${pctColor(pc)}">${pc}%</b> of ${xs.length} ${plural(grp)} with ${PERF_MIN}+ min</span>`; })()}</div></div>
     <div class="fbs">${vals.map(([k, x]) => fbar(label(k), x, x / 20, x >= 15 ? C.good : x >= 12 ? C.ok : C.warn, '', .75)).join('')}</div>
 `;
@@ -2837,7 +2886,7 @@ function secSG() {
   const d = keys.map(k => { const c = 'attributes_' + k, v = p[c], m = mean(pool.map(r => r[c])); return v == null || m == null ? null : [k, v, (BAD.has(c) ? m - v : v - m), m]; }).filter(Boolean).sort((x, y) => y[2] - x[2]);
   const rows = [...d.slice(0, 6), ...d.slice(-4).filter(x => x[2] < 0 && !d.slice(0, 6).includes(x))];
   const mx = Math.max(1, ...rows.map(x => Math.abs(x[2])));
-  return `${head}<div class="sg" role="list">${rows.map(([k, v, df, m]) => `<div class="sg-r" role="listitem" title="${esc(label(k))} ${v}, peer average ${m.toFixed(1)}"><span>${label(k)}${ATTR.hidden.includes(k) ? ' <small>hidden</small>' : ''}</span>
+  return `${head}<div class="sg" role="list">${rows.map(([k, v, df, m]) => `<div class="sg-r" role="listitem" title="${esc(t(label(k)))} ${v}, peer average ${m.toFixed(1)}"><span>${label(k)}${ATTR.hidden.includes(k) ? ' <small>hidden</small>' : ''}</span>
       <i class="sg-b"><i style="${df >= 0 ? `left:50%;width:${(df / mx * 50).toFixed(1)}%;background:${C.good}` : `right:50%;width:${(-df / mx * 50).toFixed(1)}%;background:${C.bad}`}"></i></i><b style="color:${df >= 0 ? C.good : C.bad}">${df >= 0 ? '+' : '−'}${Math.abs(df).toFixed(1)}</b><em>${v}</em></div>`).join('')}</div>
     <p class="note">Bar = his value minus the peer average (scale 20).${MODE === 'full' ? ' Injury proneness and dirtiness count the other way.' : ''}</p>`;
 }
@@ -2975,7 +3024,7 @@ function secCanvas() {
   const ph = PHASE_ATTR[grp === 'GK' ? 'gk' : 'out'];
   const hl = v => v >= 15 ? C.good : v <= 5 ? C.bad : 'var(--text)';  // FM's own colouring: 15+ green, 5 or less red
   const panel = ([t, ks]) => { const av = mean(ks.map(k => p['attributes_' + k])), pm = mean(ks.map(k => mean(pool.map(r => r['attributes_' + k]))));
-    return `<div class="phz"><h5>${t}<b style="color:${sev(av)}" title="${pm != null ? `peer average ${pm.toFixed(1)}` : ''}">${av != null ? av.toFixed(1) : 'n/a'}${pm != null ? ` <small>vs ${pm.toFixed(1)}</small>` : ''}</b></h5>${ks.filter(k => p['attributes_' + k] != null).map(k => { const v = p['attributes_' + k]; return `<div title="${esc(label(k))} ${v}"><span>${label(k)}</span><b style="color:${hl(v)}">${v}</b></div>`; }).join('')}</div>`; };
+    return `<div class="phz"><h5>${t}<b style="color:${sev(av)}" title="${pm != null ? `peer average ${pm.toFixed(1)}` : ''}">${av != null ? av.toFixed(1) : 'n/a'}${pm != null ? ` <small>vs ${pm.toFixed(1)}</small>` : ''}</b></h5>${ks.filter(k => p['attributes_' + k] != null).map(k => { const v = p['attributes_' + k]; return `<div title="${esc(I18N[label(k)] ?? label(k))} ${v}"><span>${label(k)}</span><b style="color:${hl(v)}">${v}</b></div>`; }).join('')}</div>`; };
   return `${h3i('where', 'Where he plays and what he brings', 'bubbles = familiarity, panels = attribute averages')}
     <div class="cnv"><div class="cnv-s">${panel(ph[0])}${panel(ph[2])}</div><div class="cnv-p">${bigPitch(p)}</div><div class="cnv-s">${panel(ph[1])}${panel(ph[3])}</div></div>${famLegend()}`;
 }
@@ -3034,7 +3083,7 @@ function sideBody(k) {
   const { p, grp, bench, sim } = ppx, mb = MODE === 'moneyball', pool = bench?.pool || [];
   if (k === 'similar') {
     if (!sim) return '<span class="sk" style="height:200px;width:100%"></span>';
-    const chips = [...(sim.crit?.attributes || []).map(x => `<span class="ac" title="${esc(label(x.col))}">${ABBR[x.col.slice(11)] || esc(label(x.col))}<b class="${tier(x.value)}">${x.value}</b></span>`),
+    const chips = [...(sim.crit?.attributes || []).map(x => `<span class="ac" title="${esc(label(x.col))}"><span data-no-i18n>${esc(short(x.col))}</span><b class="${tier(x.value)}">${x.value}</b></span>`),
       ...(sim.crit?.stats || []).map(x => `<span class="ac st" title="${esc(label(x.col))}: better than ${x.pct}% of peers">${esc(label(x.col))}<b style="color:${pctColor(x.pct)}">${x.value}</b></span>`)];
     // ak = the attributes the match was made on (Full / Fair play); their average is a column of the list.
     const ak = (sim.crit?.attributes || []).map(x => x.col), pa = simMetric(p)[0] === 'Current ability' && !hid('ability_potential'), list = sim.rows.length ? simHead(p, pa, ak) + sim.rows.map(r => simRow(r, pa, ak)).join('') : '';
@@ -3098,7 +3147,7 @@ function sideBody(k) {
     return rep.length ? `<p class="note" style="margin:0 0 6px">Scale 10, hover a line</p><div class="fbs">${rep.map(([n, v]) => `<div title="${esc(t(why[n]))}">${fbar(n, (v / 1000).toFixed(1), v / 10000, 'var(--mode)')}</div>`).join('')}</div>` : '<p class="note">No reputation recorded.</p>';
   }
   if (k === 'apx') return apxScatter();
-  if (k === 'attrs') return heatMap(p, false);
+  if (k === 'attrs') return heatMap(p, false, true, false, true);
   if (k === 'map') return !sim ? '<span class="sk" style="height:200px;width:100%"></span>' : sim.rows.length ? `<p class="note" style="margin:0 0 6px">Similar players: value (log) against ${simMetric(p)[0].toLowerCase()}, him = ring, click a dot.</p>${MODE === 'fair' ? scatter(p, sim.rows, 330, 1300) : scatter(p, sim.rows, 480, 760)}` : '<p class="note">No close match found.</p>';
   if (k === 'position') {
     const fam = POSITIONS.map(x => [x, p[posKey(x)]]).filter(x => x[1] >= 9).sort((a, b) => b[1] - a[1]);
@@ -3361,6 +3410,7 @@ function paletteItems() {
     { g: 'Go to', l: 'Deal Finder', d: 'Best value for money in your world', k: '2', run: () => setPage('deals') },
     { g: 'Go to', l: 'My Club', d: 'Formation, weak spots and targets', k: '3', run: () => setPage('club') },
     { g: 'Go to', l: 'Offers', d: 'Check whether a bid is fair', k: '4', run: () => setPage('offers') },
+    { g: 'Go to', l: 'Staff', d: 'Coaches, scouts and analysts who fit your club', k: '5', run: () => setPage('staff') },
   ].filter(x => FAIR || x.l !== 'Deal Finder');
   Object.entries(MODES).forEach(([m, l]) => it.push({ g: 'Data mode', l: `${l} mode`, d: $(`[data-mode="${m}"]`).dataset.tip, on: MODE === m, run: () => setMode(m) }));
   it.push({ g: 'Display', l: 'Fair prices', d: $('#fairBtn').dataset.tip, on: FAIR, run: () => setFair(!FAIR) });
@@ -3476,6 +3526,7 @@ function renderES() {
       <div class="es-where">
           <div class="fld es-lg">League <span class="muted">or a country, several allowed</span>
             <div class="ac-wrap"><input id="esLgQ" class="in" placeholder="Eredivisie, Serie A or a country…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="esLgList" aria-autocomplete="list" aria-label="Find a league or a country"><div id="esLgList" class="ac-list" role="listbox"></div></div>
+            ${(META.leagues || []).length ? '' : `<div class="es-note">${NO_LEAGUES}</div>`}
             <div class="chips" style="margin-top:6px">${(D.leagues || []).filter(lgKnown).map(k => `<span class="crit-chip">${k.startsWith('c:') ? `<span class="flag">${flag(natCode(k.slice(2)))}</span>` : ''}${esc(lgName(k))}<button type="button" data-eslg-rm="${esc(k)}" aria-label="Remove ${esc(lgName(k))}">×</button></span>`).join('')}</div></div>
           <div class="fld es-lg">Nationality <span class="muted">first or second passport</span>
             <div class="ac-wrap"><input id="esNatQ" class="in" placeholder="Brazil, Japan…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="esNatList" aria-autocomplete="list" aria-label="Find a nation"><div id="esNatList" class="ac-list" role="listbox"></div></div>
@@ -3799,10 +3850,12 @@ const INTEREST_SIGNALS = { free_agent: 'Free agent', expiring: 'Contract expires
   step_up: 'Step up in club reputation', rep_gap: 'Large reputation gap', wage_gap: 'High current wage', on_loan: 'Currently on loan' };
 const interestOptions = (options, selected) => Object.entries(options).map(([v, label]) =>
   `<option value="${v}"${v === selected ? ' selected' : ''}>${esc(t(label))}</option>`).join('');
-function interestEvidence(p) {
-  if (p.interest_rank == null) return '';
-  const reasons = p.interest_reasons.map(k => t(INTEREST_SIGNALS[k])).join(' · ');
-  return `<div class="target-signals" data-rank="${p.interest_rank}"><b>${esc(t(INTEREST_RANK[p.interest_rank]))}</b>${reasons ? `<span>${esc(reasons)}</span>` : ''}</div>`;
+// One line under a target: the save's clues (when interest ranking is on) and, on the right, the response recorded from FM.
+function interestEvidence(p, response) {
+  const reasons = (p.interest_reasons || []).map(k => t(INTEREST_SIGNALS[k])).join(' · ');
+  const select = `<select class="in target-interest" data-target-interest="${p.uid}" aria-label="${esc(t('FM interest for {a}', { a: p.name }))}" title="Record the response you received in Football Manager.">${interestOptions(INTEREST_LABEL, response || '')}</select>`;
+  return `<div class="target-signals"${p.interest_rank == null ? '' : ` data-rank="${p.interest_rank}"`}>${p.interest_rank == null ? ''
+    : `<b>${esc(t(INTEREST_RANK[p.interest_rank]))}</b>`}${reasons ? `<span>${esc(reasons)}</span>` : ''}${select}</div>`;
 }
 function clubBody() {
   const a = capVal('age_max'), { filter, responses } = interestState();
@@ -3815,20 +3868,32 @@ function clubBody() {
     declined_uids: filter === 'all' ? [] : uidsWith('declined'),
     search: cfCrit().length ? clubSearchQuery({ ...CF, value_max: null, wage_max: null, age_max: null }) : null };
 }
-const realismKey = () => 'fm26_transfer_realism:club' + CLUB?.club_uid;
-const realismSettings = () => ({ realism: 'off', club_reputation: null, league_reputation: null, ...ls(realismKey(), {}) });
+const realismKey = () => 'fm26_transfer_realism:club' + (CLUB?.club_uid ?? META?.club_uid);
+const realismSettings = () => ({ realism: 'off', club_reputation: null, league_reputation: null, manager_reputation: null, ...ls(realismKey(), {}) });
+// One setting for every page: the search, My Club's targets and Staff all ask who would realistically come.
 function saveRealism(change) {
   lsSet(realismKey(), { ...realismSettings(), ...change });
-  renderSlotCard(); loadRecos();
+  renderRealismQuick();
+  if (st.page === 'club' && CLUB) { renderSlotCard(); loadRecos(); }
+  if (st.page === 'staff') renderStaff();
+  if (st.page === 'scout' || st.page === 'deals') { refresh(); renderSummary(); }
+}
+function renderRealismQuick() {
+  const el = $('#realismQuick'); if (!el) return;
+  const r = realismSettings().realism;
+  el.innerHTML = `<label class="fld tip" data-tip="Only players whose reputation fits your club, league and your own reputation as a manager (set them in My Club or Staff).">Reachable
+    <select id="realismSel" class="in" aria-label="Reachable players">${[['off', 'All'], ['realistic', 'Realistic'], ['ambitious', 'Ambitious']].map(([k, n]) => `<option value="${k}"${r === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 }
 function realismControls() {
-  const s = realismSettings(), ctx = CLUB?.recruitment_context || {};
+  const s = realismSettings(), ctx = CLUB?.recruitment_context || META?.recruitment_context || {};
   const input = (key, name, estimated) => { const manual = s[key] != null, v = manual ? s[key] : ctx[key];
     return `<label>${name}<input class="in" type="number" min="0" max="10" step="0.1" data-realism-value="${key}" aria-label="${name}" value="${v == null ? '' : Math.round(v / 100) / 10}" placeholder="Unknown">
       <small class="muted">${manual ? 'Your value' : v == null ? 'No save value' : estimated ? 'Estimated from league clubs' : 'From save'}</small></label>`; };
   return `<div class="realism-controls"><div class="fp-row"><span>Transfer realism</span><div class="seg" role="group" aria-label="Transfer realism">
     ${[['off', 'Off'], ['realistic', 'Realistic'], ['ambitious', 'Ambitious']].map(([k, name]) => `<button type="button" data-realism="${k}" aria-pressed="${s.realism === k}">${name}</button>`).join('')}</div></div>
-    <div class="realism-values">${input('club_reputation', 'Club reputation', false)}${input('league_reputation', 'League reputation', true)}</div>
+    <div class="realism-values">${input('club_reputation', 'Club reputation', false)}${input('league_reputation', 'League reputation', true)}
+      <label style="grid-column: 1 / -1">Your reputation as a manager<input class="in" type="number" min="0" max="10" step="0.1" data-realism-value="manager_reputation" aria-label="Your reputation as a manager" value="${s.manager_reputation == null ? '' : Math.round(s.manager_reputation / 100) / 10}" placeholder="Not set">
+        <small class="muted">Not in the save: take it from your manager profile (0 = unknown, 10 = world class). Counts more for staff than for players.</small></label></div>
     <div class="fp-row"><small class="muted">Scale 0–10</small><button type="button" class="link" data-realism-reset>Use save values</button></div>
     <p class="note" style="margin:0">Estimate of transfer plausibility, not confirmed player interest. Unknown reputations stay visible.</p></div>`;
 }
@@ -4073,11 +4138,11 @@ const KEY_STATS = { ST: ['s_goals_p90', 's_xg_p90', 's_shots_p90'], W: ['s_dribb
   FB: ['s_crosses_p90', 's_tackles_p90', 's_interceptions_p90'], CB: ['s_headers_won_p90', 's_interceptions_p90', 's_clearances_p90'],
   GK: ['stat_score', 's_clean_sheets', 's_expected_goals_prevented'] };
 function recoKeys(p) {
-  const g = SLOT_GRP[p.target_pos] || groupOf(p), chip = (l, v, cls = '', t = l) => `<span class="ac" title="${esc(t)}">${l}<b class="${cls}">${v}</b></span>`;
+  const g = SLOT_GRP[p.target_pos] || groupOf(p), chip = (l, v, cls = '', t = l) => `<span class="ac" title="${esc(t)}"><span data-no-i18n>${esc(l)}</span><b class="${cls}">${v}</b></span>`;
   if (basis() === 'performance') return [...(KEY_STATS[g] || []).map(k => p[k] != null ? chip(STAT_ABBR[k], Number.isInteger(p[k]) ? p[k] : p[k].toFixed(k === 'stat_score' ? 0 : 2), '', label(k)) : '')].join('');
   return [MODE === 'full' && p.ability_current != null ? chip('CA', p.ability_current, '', 'Current ability') + chip('PA', p.ability_potential ?? 'n/a', '', 'Potential ability') : '',
     ...KEY_ATTRS[g].map(a => { const v = p['attributes_' + a];  // 3 colours here (weak / normal / strong), see .reco-legend
-      return v != null ? chip(ABBR[a] || a.slice(0, 3), v, v <= 6 ? 'a1' : v >= 15 ? 'a4' : '', `${label('attributes_' + a)} ${v}/20`) : ''; })].join('');
+      return v != null ? chip(short('attributes_' + a), v, v <= 6 ? 'a1' : v >= 15 ? 'a4' : '', `${label('attributes_' + a)} ${v}/20`) : ''; })].join('');
 }
 // FM's familiarity words on its 1-20 scale, with the 4 dots (9 / 12 / 15 / 18) inside the pill.
 const FAM_FM = v => v >= 18 ? ['Natural', C.good] : v >= 15 ? ['Accomplished', C.ok] : v >= 12 ? ['Competent', C.warn] : v >= 9 ? ['Unconvincing', C.muted] : ['Awkward', C.bad];
@@ -4110,10 +4175,10 @@ function loadRecos() {
         <button type="button" class="fc" data-target-quick aria-label="Quick view of ${esc(p.name)}" style="--c:${ringC(p.fit)}">${n0(p.fit)}<small${p.upgrade < 0 ? ' class="neg"' : ''}>${p.upgrade != null && st?.fit != null ? (p.upgrade >= 0 ? '+' : '') + Math.round(p.upgrade) : ''}</small></button>
         <div class="who"><b><span class="rk">${i + 1}</span><span class="pname" data-profile="${p.uid}" role="link" tabindex="0" title="Full profile">${esc(p.name)}</span></b>
           <span class="pls">${[...new Set([p.target_pos, ...(p.natural_positions || '').split(';').map(natPos)].filter(Boolean))].slice(0, 2).map((x, k) => `<span class="pl ${k ? 'pos2' : 'pos'}">${esc(displayPos(natPos(x)))}</span>`).join('')}<span class="pl age">${p.age}</span><span class="pl club" title="${esc(p.club_name || 'Free agent')}">${esc(p.club_name || 'Free agent')}</span>${famPill(p[posKey(p.target_pos || 'MC')])}</span>
-          <select class="in target-interest" data-target-interest="${p.uid}" aria-label="${esc(t('FM interest for {a}', { a: p.name }))}" title="Record the response you received in Football Manager.">${interestOptions(INTEREST_LABEL, responses[p.uid] || '')}</select></div>
+</div>
         <span class="pw"><span class="pl fee">${feeHTML(p)}</span><span>${wage(p.contract_wage)}</span>${realismBadge(p)}</span>
         <button class="star-btn" data-star="${p.uid}" data-name="${esc(p.name)}" data-club="${p.club_uid ?? ''}" aria-pressed="${shortlist.has(p.uid)}" aria-label="Shortlist ${esc(p.name)}">★</button>
-        ${interestEvidence(p)}
+        ${interestEvidence(p, responses[p.uid])}
         <div class="ios">${ioBars(p.fit_in, p.fit_out, [st?.fit_in, st?.fit_out])}</div>
       </div>`).join('');
   }, 250);
@@ -4123,6 +4188,64 @@ function loadRecos() {
 const of = { p: null, res: null, list: [], idx: 0 };
 const VERDICT = { steal: ['Steal', C.good], good: ['Good deal', C.ok], fair: ['Fair price', C.accent], overpay: ['Overpay', C.warn], 'rip-off': ['Rip-off', C.bad], unknown: ['Unknown', C.muted] };
 const ACCEPT = { likely: ['Likely to be accepted', C.good], possible: ['Might be accepted', C.warn], unlikely: ['Unlikely to be accepted', C.bad], 'not for sale': ['Not for sale: the club will not negotiate', C.bad], unknown: ['Acceptance unknown', C.muted] };
+// ---- Staff: who would improve your backroom team, and who would realistically come ----
+const STAFF_ATTR = { tactical_knowledge: 'Tactical knowledge', people_management: 'Man management', motivating: 'Motivating',
+  judging_player_ability: 'Judging player ability', judging_player_potential: 'Judging player potential', judging_staff_ability: 'Judging staff ability',
+  determination: 'Determination', attacking: 'Attacking', defending: 'Defending', possession: 'Possession', technical: 'Technical',
+  tactical: 'Tactical', fitness: 'Fitness', goalkeeping: 'Goalkeeping', set_pieces: 'Set pieces', analysing_data: 'Analysing data',
+  physiotherapy: 'Physiotherapy', sports_science: 'Sports science' };
+const SF_KEY = 'fm26_staff';
+const sfState = () => ({ role: 'coach_attacking', free_only: false, age_max: null, wage_max: null, ...ls(SF_KEY, {}) });
+let sfSeq = 0;
+function renderStaff() {
+  const box = $('#staff'), roles = META?.staff_roles || [];
+  if (!roles.length) { box.innerHTML = `<section>${emptyState('No staff in this save yet', 'Load the save again: staff are read from saves loaded with this version.')}</section><section></section>`; return; }
+  const f = sfState(); if (!roles.some(r => r.id === f.role)) f.role = roles[0].id;
+  box.innerHTML = `<section aria-label="Staff search">
+      <h2 class="col-title">Find staff <span class="mode-chip">${MODES[MODE]}</span></h2>
+      <label class="fld">Job <select id="sfRole" class="in">${roles.map(r => `<option value="${r.id}"${r.id === f.role ? ' selected' : ''}>${r.label}</option>`).join('')}</select></label>
+      <div class="of-inputs">
+        <label class="fld">Age max <input id="sfAge" class="in" type="number" min="18" max="90" value="${f.age_max ?? ''}" placeholder="any"></label>
+        <label class="fld"><span class="wage-lbl">Wage max</span> <input id="sfWage" class="in" inputmode="decimal" value="${f.wage_max == null ? '' : bare(wage(f.wage_max))}" placeholder="any"></label>
+      </div>
+      <label class="fld"><input id="sfFree" type="checkbox"${f.free_only ? ' checked' : ''}> Free agents only (available now, no compensation)</label>
+      ${realismControls()}
+      <p class="note">Fit = weighted average of the attributes FM shows for that job (1–20 on the profile). Staff have no reputation in the save: an employed one counts at his club's reputation, a free agent at the reputation of clubs that employ staff of his level (estimate). Adaptability, authority, working with youngsters and negotiating are not readable in FM27 saves yet and are left out.</p>
+    </section>
+    <section id="sfResult" aria-live="polite"><div class="muted">Loading…</div></section>`;
+  loadStaff();
+}
+async function loadStaff() {
+  const f = sfState(), seq = ++sfSeq;
+  const r = await api('/api/staff', { ...realismSettings(), role: f.role, free_only: f.free_only, age_max: f.age_max, wage_max: f.wage_max,
+    search: $('#search').value.trim(), mode: MODE, end: 40 }).catch(() => null);
+  if (seq !== sfSeq || st.page !== 'staff') return;
+  const el = $('#sfResult'); if (!el) return;
+  if (!r || !r.ok) { el.innerHTML = emptyState('Staff could not be loaded', r && r.status === 409 ? 'Load the save again: staff are read from saves loaded with this version.' : 'Is the server running?'); return; }
+  const j = await r.json(), roleName = (j.roles.find(x => x.id === f.role) || {}).label || f.role;
+  const lvl = { realistic: ['Within reputation range', ''], ambitious: ['Above realistic reputation range', ' warn'], out_of_reach: ['Out of reach', ' warn'], unknown: ['Reputation comparison unavailable', ''] };
+  const own = j.own_best;
+  el.innerHTML = `<h2 class="col-title">${esc(t(roleName))} <span class="muted" style="font-size:13px">${j.total.toLocaleString(LOCALE)} found</span></h2>
+    <p class="note st-own">${own ? `Your best at this job: <b>${esc(own.name)}</b>, fit ${own.score.toLocaleString(LOCALE)}.` : 'Nobody at your club does this job yet.'}</p>
+    ${j.rows.length ? `<div class="st-list">${j.rows.map(x => {
+      const [lt, lc] = lvl[x.realism_level] || ['', ''], up = own ? Math.round((x.score - own.score) * 10) / 10 : null;
+      const repTxt = x.staff_reputation == null ? '' : `Reputation ${(x.staff_reputation / 1000).toFixed(1)} / 10${x.reputation_estimated ? ' (estimated)' : ''}`;
+      return `<article class="st-row"><div><h3>${esc(x.name)}</h3>
+          <div class="muted" style="font-size:13px;margin-top:3px">${natHTML(x)}${x.nationality ? ', ' : ''}${x.age} yrs, ${x.free_agent ? t('Free agent') : `${esc(x.club_name || '')}${x.job ? ' · ' + esc(t(STAFF_JOB[x.job] || x.job)) : ''}`}</div></div>
+        <div class="st-score">${x.score.toLocaleString(LOCALE)}<small>${up == null ? 'fit' : up >= 0 ? `+${up.toLocaleString(LOCALE)} over your best` : `${up.toLocaleString(LOCALE)} under your best`}</small></div>
+        <div class="st-attrs">${Object.entries(x.key_attributes).map(([a, v]) => `<span class="tag">${esc(t(STAFF_ATTR[a] || a))} <b>${v}</b></span>`).join('')}</div>
+        <div class="st-tags">${lt ? `<span class="tag${lc}" title="${esc(repTxt)}">${t(lt)}</span>` : ''}
+          ${x.free_agent ? '' : `${x.wage != null ? `<span class="tag">${wage(x.wage)}</span>` : ''}${x.months_left != null ? `<span class="tag">${x.months_left} months left</span>` : ''}`}
+          ${x.also_good.length ? `<span class="tag">${t('Also good as')}: ${x.also_good.map(a => `${esc(t((j.roles.find(r => r.id === a.role) || {}).label || a.role))} ${a.score.toLocaleString(LOCALE)}`).join(', ')}</span>` : ''}</div></article>`; }).join('')}</div>`
+      : emptyState('Nobody fits these filters', realismSettings().realism !== 'off' ? 'Try Ambitious, or raise your reputation values if they are too low.' : 'Widen the age or wage limit.')}`;
+}
+const STAFF_JOB = { MANAGER: 'Manager', ASSISTANT_MANAGER: 'Assistant manager', COACH: 'Coach', FITNESS_COACH: 'Fitness coach',
+  GOALKEEPING_COACH: 'Goalkeeping coach', SET_PIECE_COACH: 'Set-piece coach', HEAD_OF_YOUTH_DEVELOPMENT: 'Head of youth development',
+  SCOUT: 'Talent scout', CHIEF_SCOUT: 'Chief scout', PERFORMANCE_ANALYST: 'Performance analyst', HEAD_PERFORMANCE_ANALYST: 'Head of performance analysis',
+  RECRUITMENT_ANALYST: 'Recruitment analyst', PHYSIO: 'Physio', HEAD_PHYSIO: 'Head physio', DOCTOR: 'Doctor', CHIEF_DOCTOR: 'Chief doctor',
+  SPORTS_SCIENTIST: 'Sports scientist', HEAD_OF_SPORTS_SCIENCE: 'Head of sports science', DIRECTOR_OF_FOOTBALL: 'Director of football',
+  TECHNICAL_DIRECTOR: 'Technical director', LOAN_MANAGER: 'Loan manager' };
+function saveStaffFilter(change) { lsSet(SF_KEY, { ...sfState(), ...change }); loadStaff(); }
 function renderOffers() {
   const box = $('#offers');
   if (!$('#ofSearch', box)) box.innerHTML = `
@@ -4204,7 +4327,7 @@ function renderVerdict(o) {
     ${o.for_sale === false ? `<div class="nfs-banner">${NFS}<span>The game puts no price on ${esc(o.name)}: his club will not sell, whatever the bid.${FAIR ? ' The verdict below only says what he would be worth.' : ''}</span></div>` : ''}
     <div class="verdict">${vt ? `<span class="vbadge" style="--c:${vc}">${vt}</span>` : ''}
       <div><div class="accept" style="--c:${ac}">${at}</div>
-        <div class="muted" style="font-size:13px">Selling club estimate · Player interest unknown</div>
+        ${o.asking_estimate === 0 ? '' : '<div class="muted" style="font-size:13px">Selling club estimate · Player interest unknown</div>'}
         <div class="muted" style="font-size:13px">${!FAIR ? (o.asking_estimate ? `Your bid is <b class="mono" style="color:var(--text)">${(o.fee / o.asking_estimate).toFixed(2)}×</b> the asking estimate` : 'No asking estimate for this player')
           : o.ratio != null ? `Your bid is <b class="mono" style="color:var(--text)">${o.ratio.toFixed(2)}×</b> the fair value` : 'No fair value for this player in this mode'}, <span class="mode-chip">${MODES[o.mode] || esc(o.mode)}</span></div></div></div>
     <div class="gauge" role="img" aria-label="${marks.map(m => `${m[0]} ${money(m[1])}`).join(', ')}${hi != null ? `, fair range ${money(lo)} to ${money(hi)}` : ''}">
@@ -4529,6 +4652,7 @@ function setMode(m, initial) {
     refresh();
     CLUB = null; if (st.page === 'club') loadClub();
     if (st.page === 'offers') renderOffers();
+    if (st.page === 'staff') renderStaff();
     if (st.page === 'player') renderProfile();
     if (drawerUid) openPlayer(drawerUid);
   }
@@ -4581,6 +4705,7 @@ async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, m
     const p = shownProgress(await statusProgress());
     if (!uploading) return;
     btn.title = p ? `${p.pct}% - ${p.step}` : `Extracting… ${Math.round((Date.now() - t0) / 1000)}s`;
+    btn.querySelector(".pct").textContent = p ? p.pct + (LANG === "en" ? "%" : " %") : Math.round((Date.now() - t0) / 1000) + " s";
     if (p) bar.style.setProperty('--p', p.pct + '%');
   };
   tick(); const iv = setInterval(tick, 700);
@@ -4591,12 +4716,15 @@ async function runLoad(doFetch, quiet) {  // quiet: return the error ({status, m
     if (!r.ok) throw Object.assign(new Error(d.detail === 'busy' ? 'Another save is already loading.' : d.detail || 'Upload failed'), { status: r.status });
     if (EMPTY) { location.reload(); return null; }
     META.game_date = d.game_date; META.save = d.save; loadSL(); renderLists(); peerCache.clear(); allCache.clear();
+    // The new save has its own leagues, nations, money ranges and team: refresh them, not only the date.
+    const m = await api('/api/meta').then(x => x.ok ? x.json() : null).catch(() => null);
+    if (m) { for (const k of ['leagues', 'nations', 'club_nations', 'max_value', 'max_wage', 'managed_gender']) META[k] = m[k]; leagueNotice(); }
     toast(`Loaded ${Number(d.rows).toLocaleString(LOCALE)} players, game date ${d.game_date}`, 'good', 5000);
     refresh(); renderSummary();
     if (CLUB) { CLUB = null; if (st.page === 'club') loadClub(); }
     return null;
   } catch (e) { if (quiet) return { status: e.status, message: e.message }; toast('Upload failed: ' + e.message, 'bad', 8000); }
-  finally { clearInterval(iv); uploading = false; btn.disabled = false; btn.title = 'Load save'; $('#progress').classList.remove('on', 'pct'); $('#file').value = ''; }
+  finally { clearInterval(iv); uploading = false; btn.disabled = false; btn.title = 'Load save'; btn.querySelector('.pct').textContent = ''; $('#progress').classList.remove('on', 'pct'); $('#file').value = ''; }
 }
 function upload(f) {
   if (!f) return;
@@ -4715,7 +4843,7 @@ async function init() {
   if (r && r.status === 409) { EMPTY = true; const d = await r.json().catch(() => ({})); return d.detail === 'loading' ? waitReady() : showWelcome(); }
   if (!r || !r.ok) { $('#grid').innerHTML = emptyState('Cannot reach the server', 'Close this tab, open ScoutSheet again, then reload.', '<button class="btn" onclick="location.reload()">Reload</button>'); return; }
   META = await r.json();
-  loadSL();
+  loadSL(); leagueNotice(); renderRealismQuick();
   for (const [r, n] of Object.entries(META.role_names || {})) LABELS['role_' + r] = n;
   $('#valCap').outerHTML = capTile('value_max', ' line');
   setMode(MODE in (META.modes || {}) ? MODE : 'full', true);
@@ -4728,7 +4856,9 @@ async function init() {
     season: ['stat_score', ...SEASON.map(s => s[0])].filter(c => cols.has(c)),
     roles: ['best_role', 'best_role_score', ...Object.keys(META.roles).map(r => 'role_' + r)],
     contract: ['club_name', 'contract_squad_status', 'transfer_value', 'contract_wage', 'contract_end', 'months_left', 'on_loan', 'free_agent'],
+    youth: ['youth_score', 'y_minutes', 'y_apps', 'y_goals', 'y_assists', 'y_avg_rating', 's_minutes', 'stat_score'].filter(c => cols.has(c)),
   };
+  if (VIEWS.youth.length < 2) delete VIEWS.youth;  // a save loaded before youth games were read
   const dealCols = LENSES.flatMap(l => [l.deal, l.ffee, l.fwage]);
   const all = ['star', ...new Set([...FIXED.slice(1), ...Object.values(VIEWS).flat(), ...Object.values(OVERVIEW).flat(), ...dealCols, ...LENSES.flatMap(l => l.ctx)])]
     .filter(c => c === 'star' || VIRTUAL.includes(c) || cols.has(c));
@@ -4775,7 +4905,7 @@ async function init() {
   // Back / forward: this tab's entry index survives a reload, and so does the page (not its filters).
   const pq = +new URLSearchParams(location.search).get('p');  // a bookmarked or reloaded profile
   if (pq) { navRestoring = true; st.pp = pq; setPage('player'); navRestoring = false; }
-  else if (['club', 'offers', 'deals'].includes(history.state?.page) && (history.state.page !== 'deals' || FAIR)) {  // a reload (Cmd+R) stays on its page
+  else if (['club', 'offers', 'deals', 'staff'].includes(history.state?.page) && (history.state.page !== 'deals' || FAIR)) {  // a reload (Cmd+R) stays on its page
     navRestoring = true; if (history.state.lens) st.lens = history.state.lens; setPage(history.state.page); navRestoring = false; }
   const hi = history.state?.i;
   try { navTop = hi == null ? 0 : Math.max(hi, +sessionStorage.getItem('fm26_nav_top') || 0); } catch {}
@@ -4788,7 +4918,7 @@ async function init() {
 
 let qt;
 const debounced = (fn, ms = 300) => { clearTimeout(qt); qt = setTimeout(fn, ms); };
-$('#search').addEventListener('input', () => { if (st.page === 'club' || st.page === 'offers' || st.page === 'player') setPage('scout'); debounced(() => { refresh(); renderSummary(); }, 250); });
+$('#search').addEventListener('input', () => { if (st.page === 'staff') return debounced(loadStaff, 250); if (st.page === 'club' || st.page === 'offers' || st.page === 'player') setPage('scout'); debounced(() => { refresh(); renderSummary(); }, 250); });
 // Age boxes: only a whole age in 14-45 applies (a half-typed "1" or a stray "1418" used to empty the list); the box
 // shows red until then and goes back to the applied age on blur.
 $$('.qf').forEach(el => {
@@ -4994,6 +5124,11 @@ document.addEventListener('change', e => {
     loadRecos();
     return;
   }
+  if (e.target.id === 'realismSel') { saveRealism({ realism: e.target.value }); return; }
+  if (e.target.id === 'sfRole') return saveStaffFilter({ role: e.target.value });
+  if (e.target.id === 'sfFree') return saveStaffFilter({ free_only: e.target.checked });
+  if (e.target.id === 'sfAge') return saveStaffFilter({ age_max: e.target.value === '' ? null : +e.target.value });
+  if (e.target.id === 'sfWage') { const v = parseMoney(e.target.value); return saveStaffFilter({ wage_max: e.target.value.trim() === '' || v == null ? null : wageIn(v) }); }
   if (e.target.dataset.realismValue) {
     const el = e.target, key = el.dataset.realismValue;
     if (!el.checkValidity()) { el.reportValidity(); return; }
@@ -5115,7 +5250,7 @@ document.addEventListener('keydown', e => {
   const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
   if (typing || e.metaKey || e.ctrlKey || e.altKey || !META) return;
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
-  else if (e.key === '1') setPage('scout'); else if (e.key === '2') { if (FAIR) setPage('deals'); } else if (e.key === '3') setPage('club'); else if (e.key === '4') setPage('offers');
+  else if (e.key === '1') setPage('scout'); else if (e.key === '2') { if (FAIR) setPage('deals'); } else if (e.key === '3') setPage('club'); else if (e.key === '4') setPage('offers'); else if (e.key === '5') setPage('staff');
   else if (e.key === 'e') { e.preventDefault(); openES(st.page === 'club' && CLUB ? 'club' : 'grid'); }
   else if (e.key === 's' && (drawerPlayer || st.page === 'player' && ppPlayer)) { const p = drawerPlayer || ppPlayer; toggleStar(p.uid, p.name, p.club_uid); }
 });
