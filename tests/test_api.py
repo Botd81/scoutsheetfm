@@ -625,6 +625,41 @@ def test_transfer_realism_filters_and_manual_context(recruitment_squad, client):
     assert [p['uid'] for p in rows(realism='realistic', budget=500000)] == []
 
 
+def test_transfer_interest_ranks_save_signals_and_recorded_responses(recruitment_squad, client):
+    recruitment_squad.con().execute("""ALTER TABLE players ADD COLUMN months_left INT;
+        ALTER TABLE players ADD COLUMN contract_squad_status VARCHAR;
+        ALTER TABLE players ADD COLUMN on_loan BOOLEAN;
+        ALTER TABLE players ADD COLUMN loan_parent_club_uid INT;
+        UPDATE players SET months_left = 4, contract_squad_status = 'fringe_player' WHERE uid = 100;
+        UPDATE players SET reputation_current = NULL WHERE uid = 101;
+        UPDATE players SET months_left = 2, on_loan = true, contract_wage = 5000 WHERE uid = 102""")
+
+    def rows(**values):
+        response = client.post('/api/club/needs', json={'slot_index': 10, 'interest': 'rank', **values})
+        assert response.status_code == 200, response.text
+        return response.json()['rows']
+
+    ranked = rows()
+    assert [(p['uid'], p['interest_rank']) for p in ranked] == [(100, 2), (101, 1), (102, 0)]
+    assert ranked[0]['interest_reasons'] == ['expiring', 'fringe']
+    assert ranked[2]['interest_reasons'] == ['expiring', 'rep_gap', 'wage_gap', 'on_loan']
+    assert [p['uid'] for p in rows(interest='promising')] == [100]
+    assert [p['uid'] for p in rows(interest='promising', confirmed_uids=[102], declined_uids=[100])] == [102]
+    assert rows(interest='promising', confirmed_uids=[102], declined_uids=[100], wage_max=2000) == []
+    assert rows(interested_uids=[]) == []
+    assert [p['uid'] for p in rows(interested_uids=[101])] == [101]
+    recruitment_squad.con().execute('UPDATE players SET loan_parent_club_uid = 1 WHERE uid = 102')
+    assert [p['uid'] for p in rows()] == [100, 101]
+
+
+def test_transfer_interest_limits_after_prioritizing(recruitment_squad, client):
+    recruitment_squad.con().execute("""UPDATE players SET free_agent = true, club_uid = NULL WHERE uid = 100;
+        INSERT INTO players SELECT players.* REPLACE (200 + i AS uid) FROM players CROSS JOIN range(25) t(i) WHERE uid = 102""")
+    response = client.post('/api/club/needs', json={'slot_index': 10, 'interest': 'rank'})
+    assert response.status_code == 200, response.text
+    assert response.json()['rows'][0]['uid'] == 100
+
+
 def test_transfer_realism_context_and_unknown_players(recruitment_squad, client):
     context = client.get('/api/club').json()['recruitment_context']
     assert context == {'club_reputation': 4000, 'league_reputation': 3000, 'league_estimated': True}

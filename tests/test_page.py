@@ -105,6 +105,9 @@ def test_german_catalog_is_used_by_default(server):
         assert page.locator('[data-set="lang"][data-v="de"]').get_attribute('aria-pressed') == 'true'
         assert page.evaluate("trText('Quick view of Dion Morina')") == 'Kurzübersicht zu Dion Morina'
         assert page.evaluate("trText('No FM27 saves found')") == 'Keine Spielstände für FM27 gefunden'
+        assert page.evaluate("[displayPos('GK'), displayPos('DC'), displayPos('AMC')]") == ['TW', 'IV', 'OM']
+        assert page.evaluate("[t('Channel Forward'), t('Second Striker')]") == ['Halbraumstürmer', 'Zweiter Stürmer']
+        assert page.evaluate("t(INTEREST_FILTER.rank)") == 'Vielversprechende zuerst'
         browser.close()
 
 

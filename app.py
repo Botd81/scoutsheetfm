@@ -5,7 +5,9 @@ import numpy as np
 from nations import NATIONS
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from datadir import FILES, GAMES, data_dir, list_saves, replace_data, resolve_save, saves_dir
+from datetime import date
 from pathlib import Path
+from typing import Literal
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -458,7 +460,8 @@ def extract(save_path, out_dir, players=True):
         _step(.92, 1, "Finding your club")
         club = next(iter(s.managed_clubs()), None)
         if club:
-            info = {"club_uid": club.club_uid, "club_name": club.club_name, "game": s.info.game}
+            info = {"club_uid": club.club_uid, "club_name": club.club_name, "game": s.info.game,
+                    "game_date": str(s.info.game_date)}
             try:
                 tactics = read_tactics(s, club.club_uid, roles=str(s.info.game) == "FM27")
             except fmsave.FmsaveError:  # a tactic layout this fmsave can't read: infer the shape as before
@@ -929,8 +932,10 @@ def load(d=None):
                else "SELECT NULL::BIGINT AS player_uid LIMIT 0"))
     con().execute("CREATE OR REPLACE TEMP TABLE nat (id INT, name VARCHAR, code VARCHAR)")
     con().executemany("INSERT INTO nat VALUES (?, ?, ?)", [(k, n, c) for k, (n, c) in NATIONS.items()])
-    # Save date is not in the CSV; latest contract start is a close proxy.
-    GAME_DATE = con().execute("SELECT max(contract_start) FROM raw").fetchone()[0]
+    saved_club = read_club(j("club.json"))
+    date_from_save = (saved_club or {}).get("game_date")
+    # Older exports have only a proxy for the save date.
+    GAME_DATE = date.fromisoformat(date_from_save) if date_from_save else con().execute("SELECT max(contract_start) FROM raw").fetchone()[0]
     con().execute(f"""
         CREATE OR REPLACE TABLE players AS
         WITH a AS (SELECT *, {roles} FROM raw),
@@ -970,7 +975,7 @@ def load(d=None):
         add_stat_roles()
     add_deals()
     global COLS, CLUB, MODE_HIDDEN, VISIBLE
-    CLUB = read_club(j("club.json"))
+    CLUB = saved_club
     COLS = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
     fair = {c for c in COLS if c.startswith(HIDDEN_PREFIXES) or c in HIDDEN_EXACT}
     MODE_HIDDEN = {"full": set(), "fair": fair,
@@ -1978,6 +1983,10 @@ class TargetQuery(BaseModel):
     realism: str = "off"
     club_reputation: int | None = None
     league_reputation: int | None = None
+    interest: Literal["off", "rank", "promising"] = "off"
+    interested_uids: list[int] | None = None
+    confirmed_uids: list[int] = []
+    declined_uids: list[int] = []
 
     @field_validator("realism")
     @classmethod
@@ -1992,6 +2001,42 @@ class TargetQuery(BaseModel):
         if v is not None and not 0 <= v <= 10000:
             raise ValueError("reputation must be between 0 and 10000")
         return v
+
+
+def transfer_interest_signals(cols, limits, player_rep, wage_ref, wage_max):
+    """Conservative clues from the save. Missing data contributes no positive signal."""
+    def field(name):
+        return name if name in cols else "NULL"
+
+    reference = limits["reference"] if limits else "NULL"
+    scale = limits["reference"] if limits else 0
+    player_tolerance = min(1000, max(250, round(scale * .25)))
+    club_tolerance = min(1250, max(350, round(scale / 3)))
+    step_up = min(500, max(150, round(scale * .15)))
+    owner = field("owner_club_reputation") if "owner_club_reputation" in cols else field("club_reputation")
+    owner_gap = f"(CASE WHEN {owner} BETWEEN 0 AND 10000 THEN {owner} END - {reference})"
+    player_gap = f"(({player_rep}) - {reference})"
+    # A near-zero wage structure is normal in amateur saves. Compare even small wages
+    # there, but give real paid contracts room to vary within the starting XI's scale.
+    wage_ceiling = wage_max if wage_max is not None else max(wage_ref * 2, wage_ref + 100)
+    signals = {
+        "free_agent": "free_agent",
+        "expiring": f"NOT free_agent AND {field('months_left')} BETWEEN 0 AND 6",
+        "fringe": f"NOT free_agent AND {field('contract_squad_status')} = 'fringe_player'",
+        "step_up": f"{owner_gap} <= -{step_up}",
+        "rep_gap": f"({player_gap} > {player_tolerance} OR {owner_gap} > {club_tolerance})",
+        "wage_gap": f"contract_wage > {wage_ceiling}",
+        "on_loan": field("on_loan"),
+    }
+    projection = ", ".join(f"coalesce(({expr}), false) AS move_{key}" for key, expr in signals.items())
+    positive = "(move_free_agent OR move_expiring OR move_fringe OR move_step_up)"
+    concerns = "(move_rep_gap OR move_wage_gap OR move_on_loan)"
+    reputation_known = f"({player_gap} IS NOT NULL OR (NOT free_agent AND {owner_gap} IS NOT NULL))"
+    rank = f"""CASE WHEN list_contains(?, uid) THEN 3
+               WHEN {concerns} THEN 0
+               WHEN {positive} AND {reputation_known} THEN 2 ELSE 1 END"""
+    reasons = ", ".join(f"CASE WHEN move_{key} THEN '{key}' END" for key in signals)
+    return projection, rank, f"[{reasons}]"
 
 
 def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
@@ -2012,6 +2057,16 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
         w, search_args, _ = build(q.search)
         search_where = f"uid IN (SELECT uid FROM {source(mode)} {w})" if w else ""
     wage_ref = max(rep["xi_median_wage"], 1)
+    candidates = f"(SELECT p.*, p.deal_score_{mode} AS deal_score FROM players p)"
+    interest_args = []
+    interest_select, interest_order = "", ""
+    if q.interest != "off":
+        signals, rank, reasons = transfer_interest_signals(cols, limits, player_rep, wage_ref, q.wage_max)
+        candidates = f"""(SELECT *, {rank} AS interest_rank, {reasons} AS interest_reasons
+                           FROM (SELECT *, {signals} FROM {candidates}))"""
+        interest_args = [q.confirmed_uids]
+        interest_select = ", interest_rank, interest_reasons"
+        interest_order = "interest_rank DESC, "
     rows = []
     for s in slots:
         pos, opos, role, orole = s["pos"], s.get("out_pos", s["pos"]), s.get("role"), s.get("out_role")
@@ -2021,6 +2076,17 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
         where = [f"positions_{col} >= {min_rating}", f"({fit}) > ?", "coalesce(club_uid, -1) <> ?",
                  "(transfer_value > 0 OR free_agent)"]
         args = [sf + 2, club["club_uid"]]
+        if q.interest == "promising":
+            where.append("interest_rank >= 2")
+        if q.interest != "off" and "loan_parent_club_uid" in cols:
+            where.append("loan_parent_club_uid IS DISTINCT FROM ?")
+            args.append(club["club_uid"])
+        if q.interested_uids is not None:
+            where.append("list_contains(?, uid)")
+            args.append(q.interested_uids)
+        if q.declined_uids:
+            where.append("NOT list_contains(?, uid)")
+            args.append(q.declined_uids)
         if q.realism != "off" and limits:
             # Unknown player reputations remain visible and are labelled, never treated as zero.
             where.append(f"({player_rep} IS NULL OR {player_rep} <= ? + CASE WHEN free_agent THEN 500 ELSE 0 END)")
@@ -2039,14 +2105,17 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
                  f"+ 0.15 * CASE WHEN free_agent THEN 60 ELSE greatest(coalesce(deal_score, 0), 0) END "
                  f"- 4 * greatest(ln(greatest(coalesce(contract_wage, 0), 1) / {wage_ref}), 0)")
         # Fit/score are computed on the full table (moneyball fit uses positions_*), then rows come back mode-filtered.
-        cur = con().execute(f"""SELECT v.*, t.fit, t.fit_in, t.fit_out, t.score, t.target_reputation FROM {source(mode)} v JOIN (
+        target_interest = ", t.interest_rank, t.interest_reasons" if interest_select else ""
+        cur = con().execute(f"""SELECT v.*, t.fit, t.fit_in, t.fit_out, t.score, t.target_reputation{target_interest} FROM {source(mode)} v JOIN (
                                    SELECT uid, {player_rep} AS target_reputation, {fit} AS fit, {fit_sql(pos, mode, q.basis, False, role)} AS fit_in,
-                                          {ofit_sql(opos, mode, q.basis, orole)} AS fit_out, {score} AS score FROM (SELECT p.*, d.deal_score FROM players p
-                                       JOIN (SELECT uid, deal_score_{mode} AS deal_score FROM players) d USING (uid))
-                                   WHERE {' AND '.join(where)} {extra_where} ORDER BY score DESC LIMIT {per_pos}) t USING (uid)""", args)
+                                          {ofit_sql(opos, mode, q.basis, orole)} AS fit_out, {score} AS score{interest_select}
+                                   FROM {candidates} WHERE {' AND '.join(where)} {extra_where}
+                                   ORDER BY {interest_order}score DESC, uid LIMIT {per_pos}) t USING (uid)""", interest_args + args)
         names = [d[0] for d in cur.description]
         for r in cur.fetchall():
             row = dict(zip(names, r))
+            if q.interest != "off":
+                row["interest_reasons"] = [reason for reason in row["interest_reasons"] if reason]
             if q.realism != "off":
                 allowance = 500 if row["free_agent"] else 0
                 pr = row["target_reputation"]
@@ -2067,7 +2136,7 @@ def targets(q: TargetQuery, rep, slots, per_pos, min_rating, extra_where=""):
                        reason=", ".join(bits))
             rows.append(row)
     best = {}
-    for r in sorted(rows, key=lambda r: -r["score"]):
+    for r in sorted(rows, key=lambda r: (-r.get("interest_rank", 0), -r["score"], r["uid"])):
         best.setdefault(r["uid"], r)  # one entry per player, at his best-scoring slot
     return {"rows": list(best.values())[:20], "recruitment_context": context, "realism_limits": limits}
 
