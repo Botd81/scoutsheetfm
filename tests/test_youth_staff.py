@@ -204,3 +204,25 @@ def test_realism_offsets_follow_the_saves_signings(monkeypatch):
     assert abs(realistic - 300) < 5  # 75th percentile - median
     assert ambitious == 500  # 90th - median is about 480: floored at 500
     assert app.signing_offsets(5000) == (1000, 2500)  # nobody signed near 5000: the fixed offsets
+
+
+def test_free_agent_asks_his_last_clubs_typical_wage(tmp_path):
+    import app
+    pro = [{"uid": i, "club_uid": 300, "club_name": "Pro Club", "contract_wage": 600 + i, "contract_kind": "full_time"} for i in range(1, 10)]
+    part = [{"uid": i, "club_uid": 400, "club_name": "Part Club", "contract_wage": 100 + i, "contract_kind": "unknown"} for i in range(11, 20)]
+    free = [{"uid": u, "club_uid": None, "team_id": None, "contract_wage": None, "contract_squad_status": None} for u in (51, 52, 53)]
+    write_players(tmp_path, pro + part + free)
+    columns = fmsave.export.column_names(fmsave.PlayerSeasonHistory)
+    with (tmp_path / "history_stats.csv").open("w", newline="") as out:
+        writer = csv.DictWriter(out, fieldnames=columns)
+        writer.writeheader()
+        for uid, club in ((51, 300), (52, 400)):  # 53: no history
+            writer.writerow({**dict.fromkeys(columns, 0), "player_uid": uid, "club_uid": club, "season_year": 2029, "minutes": 2000})
+    app.load(tmp_path)
+
+    rows = {r[0]: r[1:] for r in app.con().execute(
+        "SELECT uid, contract_wage, wage_estimated, last_club, full_time_club FROM players WHERE uid > 50").fetchall()}
+
+    assert rows[51] == (605, True, "Pro Club", True)  # median wage of his last club; it is professional
+    assert rows[52] == (115, True, "Part Club", False)
+    assert rows[53] == (None, False, None, None)  # nothing known: no estimate

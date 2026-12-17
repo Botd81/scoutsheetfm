@@ -770,6 +770,33 @@ YOUTH_STEP_DOWN = 1000  # club reputation a youngster's club lets him drop when 
 YOUTH_MIN = 600  # youth-team minutes for it: youth sides play fewer games, but 400 min (5 games) was all noise at the top
 
 
+FULL_TIME_CLUB = .5  # share of full-time contracts from which a club counts as professional
+
+
+def add_last_club(history):
+    """A free agent's asking wage: the save keeps neither his last wage nor whether he insists on a full-time contract,
+    but it knows his last club (the club of his latest season with PERF_MIN minutes). Its typical wage stands in for
+    his asking wage (FM27: Dorvil asked 3,000 a month, his last club's median is 633 a week; the price model said
+    90), and a professional last club warns that he may want a full-time contract. Adds last_club, wage_estimated
+    and full_time_club; fills contract_wage of free agents who have none."""
+    cols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    kind = "CAST(contract_kind AS VARCHAR)"
+    ft = f"avg(({kind} = 'full_time')::INT) FILTER (WHERE {kind} <> 'youth')" if "contract_kind" in cols else "NULL"
+    con().execute(f"""
+        CREATE OR REPLACE TABLE players AS
+        WITH lc AS (SELECT player_uid, arg_max(club_uid, minutes) AS club_uid FROM {_stats_csv(history)}
+                    WHERE club_uid IS NOT NULL GROUP BY 1),
+             cw AS (SELECT club_uid, any_value(club_name) AS club_name, median(contract_wage) FILTER (WHERE contract_wage > 0) AS w,
+                           {ft} AS ft
+                    FROM players WHERE club_uid IS NOT NULL AND age >= 21 GROUP BY 1 HAVING count(*) >= 3)
+        SELECT p.* REPLACE (CASE WHEN p.free_agent AND p.contract_wage IS NULL THEN CAST(round(cw.w) AS BIGINT)
+                                 ELSE p.contract_wage END AS contract_wage),
+               CASE WHEN p.free_agent THEN cw.club_name END AS last_club,
+               coalesce(p.free_agent AND p.contract_wage IS NULL AND cw.w IS NOT NULL, false) AS wage_estimated,
+               CASE WHEN p.free_agent THEN cw.ft >= {FULL_TIME_CLUB} END AS full_time_club
+        FROM players p LEFT JOIN lc ON lc.player_uid = p.uid LEFT JOIN cw ON cw.club_uid = lc.club_uid""")
+
+
 def add_youth_score():
     """youth_score: the performance index (same per-90 metrics as stat_score) over his U19/U23/reserve games, among
     same-position players of the same age, so a 17-year-old holding his own in an U19 side counts. Level = the
@@ -1005,12 +1032,14 @@ def add_deals():
     """Adds per lens and per mode: fair_fee_*, fair_wage_* and deal_* / deal_score_* = % the real fee sits below
     the fair fee (free agents: % the wage sits below the fair wage). Players the game has no value for
     (transfer_value NULL: the club won't sell) get no deal."""
-    has_stats = "s_minutes" in {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    pcols = {r[0] for r in con().execute("DESCRIBE players").fetchall()}
+    has_stats = "s_minutes" in pcols
+    own_wage = "AND NOT wage_estimated" if "wage_estimated" in pcols else ""  # learn from real contracts only
     lenses = [k for k in LENS_FEATURES if k in ("ability", "attributes") or has_stats]
     ctx = CONTEXT if has_stats else [c for c in CONTEXT if "s_minutes" not in c]
     cols = ctx + [f for k in lenses for f in LENS_FEATURES[k]]
     cur = con().execute(f"""SELECT uid, gender, CASE WHEN transfer_value > 0 THEN ln(transfer_value) END AS y_fee,
-                                   CASE WHEN contract_wage > 0 THEN ln(contract_wage) END AS y_wage, {", ".join(cols)}
+                                   CASE WHEN contract_wage > 0 {own_wage} THEN ln(contract_wage) END AS y_wage, {", ".join(cols)}
                             FROM players""")
     data = cur.fetchnumpy()
     n = len(data["uid"])
@@ -1180,6 +1209,8 @@ def load(d=None):
     con().execute("DROP TABLE IF EXISTS staff")  # never the previous save's staff
     if os.path.exists(j("staff.csv")):
         load_staff(j("staff.csv"), club_reps)
+    if os.path.exists(j("history_stats.csv")):
+        add_last_club(j("history_stats.csv"))
     _step(.5, 1, "Scoring players")
     STAT_Q.clear()  # a save without season stats must not keep the previous save's percentiles
     if has_s:

@@ -2461,5 +2461,10 @@
   "Age ≤ 19, best youth index first (U19, U23 and reserve games)": "Alter ≤ 19, bester Jugend-Index zuerst (U19-, U23- und Reservespiele)",
   "Youth index and first first-team minutes (90–899)": "Jugend-Index und erste Profiminuten (90–899)",
   "Season {y}": "Saison {y}",
-  "The league's new season has barely started: the numbers are from his last full season": "Die neue Saison seiner Liga hat gerade erst begonnen: Die Zahlen stammen aus seiner letzten vollen Saison"
+  "The league's new season has barely started: the numbers are from his last full season": "Die neue Saison seiner Liga hat gerade erst begonnen: Die Zahlen stammen aus seiner letzten vollen Saison",
+  "Estimated: the typical wage at {club}, his last club": "Geschätzt: das übliche Gehalt bei {club}, seinem letzten Verein",
+  "Came from a professional club: he may only take a full-time contract": "Kommt von einem Profiverein: Er nimmt vielleicht nur einen Vollzeitvertrag an",
+  "Full-time club": "Profiverein",
+  "Last club": "Letzter Verein",
+  "full-time club": "Profiverein"
 }

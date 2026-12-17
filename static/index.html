@@ -3105,7 +3105,9 @@ function sideBody(k) {
     const ask = fa ? 'Free' : p.transfer_value == null ? 'Not for sale' : money(p.transfer_value);
     const left = !fa && ml > 0 && p.contract_wage ? p.contract_wage * ml * 52 / 12 : null;  // ponytail: weeks from months, no exact end-date maths
     const facts = [
-      ['Wage', wage(p.contract_wage), FAIR ? vs(p.contract_wage, p.fair_wage, wage) : '', fa ? 'Asking wage, as a free agent' : 'Weekly wage'],
+      ['Wage', (p.wage_estimated ? '≈ ' : '') + wage(p.contract_wage), FAIR ? vs(p.contract_wage, p.fair_wage, wage) : '',
+        p.wage_estimated ? `Estimated: the typical wage at ${p.last_club}, his last club` : fa ? 'Asking wage, as a free agent' : 'Weekly wage'],
+      fa && p.full_time_club && ['Last club', p.last_club, '<small style="color:var(--orange)">full-time club</small>', 'Came from a professional club: he may only take a full-time contract'],
       ['Value', ask, FAIR ? (fa ? '' : mbLow && p.fair_fee == null ? `<small>no fair value under ${FAIR_MIN} min</small>` : vs(p.transfer_value, p.fair_fee, money)) : '', 'Game transfer value (asking price)'],
       left && ['Wages to run', money(left), `<small>${leftTxt(ml)} at ${wage(p.contract_wage)}</small>`, 'What his current deal still costs in wages'],
       !fa && ['Squad status', (p.contract_squad_status || 'n/a').replaceAll('_', ' '), '', ''],
@@ -4177,7 +4179,7 @@ function loadRecos() {
         <div class="who"><b><span class="rk">${i + 1}</span><span class="pname" data-profile="${p.uid}" role="link" tabindex="0" title="Full profile">${esc(p.name)}</span></b>
           <span class="pls">${[...new Set([p.target_pos, ...(p.natural_positions || '').split(';').map(natPos)].filter(Boolean))].slice(0, 2).map((x, k) => `<span class="pl ${k ? 'pos2' : 'pos'}">${esc(displayPos(natPos(x)))}</span>`).join('')}<span class="pl age">${p.age}</span><span class="pl club" title="${esc(p.club_name || 'Free agent')}">${esc(p.club_name || 'Free agent')}</span>${famPill(p[posKey(p.target_pos || 'MC')])}</span>
 </div>
-        <span class="pw"><span class="pl fee">${feeHTML(p)}</span><span>${wage(p.contract_wage)}</span>${realismBadge(p)}</span>
+        <span class="pw"><span class="pl fee">${feeHTML(p)}</span><span${p.wage_estimated ? ` title="${esc(t('Estimated: the typical wage at {club}, his last club', { club: p.last_club }))}"` : ''}>${p.wage_estimated ? '≈ ' : ''}${wage(p.contract_wage)}</span>${realismBadge(p)}${p.full_time_club ? `<span class="tag warn" title="${esc(t('Came from a professional club: he may only take a full-time contract'))}">${t('Full-time club')}</span>` : ''}</span>
         <button class="star-btn" data-star="${p.uid}" data-name="${esc(p.name)}" data-club="${p.club_uid ?? ''}" aria-pressed="${shortlist.has(p.uid)}" aria-label="Shortlist ${esc(p.name)}">★</button>
         ${interestEvidence(p, responses[p.uid])}
         <div class="ios">${ioBars(p.fit_in, p.fit_out, [st?.fit_in, st?.fit_out])}</div>
