@@ -126,4 +126,6 @@ def test_real_save_import(tmp_path, monkeypatch):
     assert response.json()["rows"]
     assert client.get("/api/meta").status_code == 200
     assert client.post("/api/staff", json={"role": "scout"}).json()["rows"]
+    if app.CLUB:  # the manager's club sits in a league, even when its league table leaves it out (FM27 27.2.1)
+        assert client.get("/api/meta").json()["recruitment_context"]["league_reputation"] is not None
     assert app.loaded_save() == Path(save).name

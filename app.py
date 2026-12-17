@@ -547,11 +547,19 @@ def extract(save_path, out_dir, players=True):
         # FM27 27.2.1: most tables list teams the club list does not know (club_uid None). Those leagues come from
         # this season's fixtures instead, which do name the clubs; only for competitions no table already places.
         placed = {league_comp[i] for i, _, uids in cand if any(u is not None for u in uids)}
-        for cid, uids in fixture_clubs(fixtures, placed).items():
-            if league_like(cid, uids):
+        by_fixture = fixture_clubs(fixtures)
+        for cid, uids in by_fixture.items():
+            if cid not in placed and league_like(cid, uids):
                 league_comp[len(league_comp)] = cid
                 cand.append((len(league_comp) - 1, len(uids), list(uids)))
         leagues = club_leagues(cand)
+        # A table can also leave clubs out (FM27 27.2.1: the Regionalliga Nordost in two partial tables, 9 + 7 of its
+        # 18 clubs, the manager's own club in neither): its fixtures place whoever no table did.
+        for cid, uids in by_fixture.items():
+            missing = uids - leagues.keys()
+            if cid in placed and missing and 8 <= len(uids) <= 24 and league_like(cid, uids):
+                league_comp[len(league_comp)] = cid
+                leagues.update(dict.fromkeys(missing, len(league_comp) - 1))
         db = {c.id: c.database_id for c in s.competitions()}  # FM's database id: stable across saves, names a league
         groups = [[r.team_id for r in t.rows] for t in tables]
         groups += [[f.home_team_id, f.away_team_id] for f in fixtures]
